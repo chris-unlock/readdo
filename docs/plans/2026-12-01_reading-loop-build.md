@@ -64,4 +64,12 @@ Each task ends with a verifiable checkpoint. T6 is the submission-ready hosted d
 
 ## Status
 
-Plan open. Ready to begin T1.
+**Closed 2026-12-01.** T1–T6 complete; hosted at www.readdo.app; judge scenarios A1–A6 passed.
+
+Deviations from the plan above:
+- Next.js 16 (not 14); `cacheComponents` disabled.
+- `jsdom` pinned to 26.1.0 because jsdom 31 fails on Vercel.
+- `lib/feed/fetch.ts` rewritten to close an IP-literal gap and validate redirect hops.
+- Regression tests live in `tests/` (vitest). A DB-level two-user ownership test is still open; A6 was verified manually.
+
+Remaining work is listed in `WORKLOG.md` (Next Steps).
