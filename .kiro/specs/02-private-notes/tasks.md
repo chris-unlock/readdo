@@ -74,6 +74,8 @@ Run commands with Node 22.22.2 or newer (the owner's machine uses fnm; load it w
 
 **Goal:** `renderMarkdown()` turns note text into safe HTML, and it deploys.
 
+**Status:** Done 2026-12-01 on branch `notes`. `lib/markdown.ts`, `tests/markdown.test.ts` (46 tests), `markdown-it` pinned at 15.0.3 (47 days old, 0 production audit findings). The tests run 36 hostile inputs (script and iframe tags, `onerror` and `onload` handlers, `javascript:`, `data:`, `vbscript:`, `file:` and encoded or line-broken schemes, relative and protocol-relative links, image trackers, attribute-breaking quotes, payloads inside code, quotes and lists) and assert the same invariants for each: only expected tags, no event or style attributes, every `href` is http, https or mailto, nothing loads a resource. Mutation check: turning raw HTML on fails 18 tests; weakening the link allowlist fails 11. The Vercel preview of the `notes` branch built successfully. **Limit of that check:** no page imports the renderer yet, so the preview proves the package installs and the app still builds on Vercel, not that the renderer runs there. The real check is T4's preview, where the editor's Preview tab renders a note.
+
 **Steps:**
 1. Install `markdown-it` at the exact version `15.0.3`. Run `npm audit --omit=dev` after.
 2. Create `lib/markdown.ts` as in `design.md` (`html: false`, images disabled, link scheme allowlist, `rel` and `target` on links).
