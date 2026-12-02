@@ -1,0 +1,178 @@
+# Private Markdown Notes — Tasks
+
+**Spec:** 02-private-notes  
+**Status:** Ready to execute after design review  
+**Plan:** `docs/plans/2026-12-01_private-notes.md`
+
+Tasks are ordered. Each ends with something a reader can do or a specific risk checked. Do not start a task until the previous task's check passes. Install dependencies only after `npm view <pkg> time --json` shows the chosen version is at least seven days old, and pin it exactly.
+
+Run commands with Node 22.22.2 or newer (the owner's machine uses fnm; load it with `fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression`).
+
+---
+
+## T1 · Notes table, types and query helpers
+
+**Goal:** The `notes` table exists with row-level security, and typed helpers cover every query the feature needs.
+
+**Steps:**
+1. Write `supabase/migrations/0002_notes.sql` exactly as in `design.md` (table, index, four policies).
+2. **Owner action:** apply the migration in the Supabase SQL editor. Confirm the `notes` table shows "RLS enabled" with four policies.
+3. Extend `lib/supabase/types.ts` with the `notes` table (`Row`, `Insert`, `Update`, relationship to `feed_entries`).
+4. Add to `lib/db.ts`: `getNote`, `upsertNote`, `deleteNote`, `getReadEntries`, `getEntriesWithNotes`, `getNoteCountsBySubscription`, plus a `has_note` field on the new list types.
+
+**Check:**
+- `npx tsc --noEmit` and `npm run lint` pass.
+- In the SQL editor, as a signed-out role, `select * from notes` returns zero rows.
+
+---
+
+## T2 · Notes API routes
+
+**Goal:** A signed-in owner can get, save and delete a note on their own entry. Anyone else gets a 401 or a 404.
+
+**Steps:**
+1. Create `app/api/entries/[id]/note/route.ts` with `GET`, `PUT` and `DELETE` as specified in `design.md`.
+2. Each handler: `getUser()` → 401; select the entry through the session → 404 if not visible; then act.
+3. `PUT`: reject a non-string `body` with 400; whitespace-only deletes; over 20,000 characters returns 400 with "Notes can be up to 20,000 characters."; otherwise store the body unchanged.
+4. Add `tests/notes-api.test.ts` (mocked Supabase client, as in `tests/api-auth-and-db.test.ts`).
+
+**Check (automated):**
+- 401 on GET, PUT, DELETE with no session.
+- 404, and no write call, when the entry is not visible to the caller.
+- Whitespace-only PUT calls delete and returns `{ note: null }`.
+- A 20,001-character PUT returns 400 and makes no write.
+- A body with leading spaces and CRLF line endings is stored unchanged.
+
+---
+
+## T3 · Safe Markdown renderer, verified on Vercel
+
+**Goal:** `renderMarkdown()` turns note text into safe HTML, and it deploys.
+
+**Steps:**
+1. Install `markdown-it` at the exact version `15.0.3`. Run `npm audit --omit=dev` after.
+2. Create `lib/markdown.ts` as in `design.md` (`html: false`, images disabled, link scheme allowlist, `rel` and `target` on links).
+3. Add `tests/markdown.test.ts`.
+4. Create a branch, push it, and open the Vercel **preview** deployment. Confirm the production build succeeds. The renderer is exercised for real in T4; if the preview build fails here, stop and use the fallback in `design.md`.
+
+**Check (automated):**
+- `<script>alert(1)</script>` is output as escaped text, not as a tag.
+- `<img src=x onerror=alert(1)>` is escaped.
+- `[x](javascript:alert(1))`, `[x](data:text/html,...)` and `[x](vbscript:...)` do not produce an `href`.
+- `![alt](https://example.com/a.png)` produces no `<img>`.
+- `[ok](https://example.com)` produces an `<a>` with `rel` containing `noopener` and `noreferrer`.
+- Headings, lists, bold, italic, code blocks and blockquotes render.
+
+**Check (manual):** the Vercel preview build is green.
+
+---
+
+## T4 · Note editor on the entry page
+
+**Goal:** A reader can write, preview, save, edit and delete a note from the entry page, and it is there after a reload.
+
+**Steps:**
+1. Create `components/NoteEditor.tsx` as specified in `design.md`: Write/Preview tabs, Save, Delete, unsaved indicator, `aria-live` status, Ctrl/Cmd+Enter, leave-page warning.
+2. In `app/(app)/entries/[id]/page.tsx`, load the note with `getNote` and render `<NoteEditor entryId initialBody />` below the content.
+3. The editor must not call the read-state endpoints.
+
+**Check (manual, `localhost:3000` or the preview):**
+- Write a note, press Save: "Saved" appears; reload; the note is present and shown on the Preview tab.
+- Mark the entry read; reload; the note is unchanged. Mark it unread; the note is unchanged. Save a note; the entry's read state is unchanged.
+- Turn the network off and press Save: an error appears and the text stays.
+- Paste 20,001 characters and press Save: an error appears and the text stays.
+- Delete the note after confirming: the editor is empty after reload.
+- Keyboard only: tab to the editor, type, press Ctrl+Enter to save, tab to the tabs and Delete.
+- 375 px wide: no horizontal scroll, buttons reachable.
+
+---
+
+## T5 · Read page, nav link and caught-up link
+
+**Goal:** With the queue at zero, a reader can get back to read entries and their notes.
+
+**Steps:**
+1. Create `app/(app)/read/page.tsx`: "All read" (default) and "With notes" (`?filter=notes`) links; list with `EntryCard`; "Nothing here yet." when empty.
+2. Add the optional `hasNote` label to `components/EntryCard.tsx`.
+3. Add a "Read" link to `components/NavBar.tsx`.
+4. Add a quiet "Read entries →" link to `components/CaughtUp.tsx`. Add nothing else to that state.
+
+**Check (manual):**
+- Mark every entry read; "You're all caught up." shows with a "Read entries →" link and no other content.
+- Follow the link; the read entries appear, newest read first, with a "Note" label on the one with a note.
+- The "With notes" filter lists only entries with a note, including an unread one.
+- Open an entry from the list, edit its note, mark it unread; it returns to the queue.
+
+---
+
+## T6 · Confirm before unsubscribing a source with notes
+
+**Goal:** Unsubscribing never silently deletes notes.
+
+**Steps:**
+1. In `app/(app)/subscriptions/page.tsx`, call `getNoteCountsBySubscription` and pass `noteCounts` to `SubscriptionList`.
+2. In `components/SubscriptionList.tsx`, when the count is above zero, run `window.confirm` naming the source and the number of notes before sending DELETE. Cancelling does nothing.
+
+**Check (manual):**
+- A source with a note: Unsubscribe asks first and names the note count; Cancel keeps the source and the note; OK removes both.
+- A source with no notes unsubscribes with no prompt, as before.
+
+---
+
+## T7 · Database-level ownership test
+
+**Goal:** Prove that a second account cannot see or change the first account's data in the database itself, including the notes table. This closes the open item from spec 01 (A6 was verified by hand only).
+
+**Steps:**
+1. Add `tests/db-ownership.test.ts`, skipped unless `RUN_DB_TESTS=1` and the three Supabase variables are present in the shell environment. The test never reads `.env.local`.
+2. The test uses the service-role client to create two throwaway users (emails like `readdo-test-<random>@example.invalid`, with passwords generated in the test), then signs each in with the publishable key through a separate client.
+3. As user A (service role): insert a subscription, an entry, a read state and a note.
+4. As user B (session client): `select` on each of the four tables returns no rows; `update` and `delete` on A's rows change nothing; `insert` of a note against A's entry is rejected; `insert` of a note with `user_id` set to A is rejected.
+5. Confirm A's rows are unchanged afterwards.
+6. In a `finally` block, delete both users (cascade removes their rows). Delete by user ID only, never by pattern.
+
+**Owner action:** run it once from your terminal with the environment variables set, for example `$env:RUN_DB_TESTS = "1"` and the three Supabase variables for the project, then `npm test`. Use a project you accept test users in. The test only creates and removes its own two users.
+
+**Check:** all assertions pass against the Supabase project; no rows from the test remain.
+
+---
+
+## T8 · Deploy, walkthrough and close
+
+**Goal:** The PRD §9 "first addition to that loop" checkpoint passes on www.readdo.app.
+
+**Steps:**
+1. Run `npm test`, `npm run lint`, `npx tsc --noEmit`, `npm run build`, `npm audit --omit=dev`.
+2. Push to `main`. Confirm the Vercel production build is green.
+3. **Owner action:** confirm migration 0002 is applied to the production project.
+4. Walk N1–N7 from `requirements.md` in a fresh browser on the hosted app. Include a second device or a second browser for N2, and the second account for N5.
+5. Keyboard-only pass over the editor and the read page. 375 px mobile pass over the editor and read page.
+6. Close `docs/plans/2026-12-01_private-notes.md` and prepend a `WORKLOG.md` entry (Goal, Changes Made, Testing Done, Next Steps, Notes; add a Retro if something went wrong).
+
+**Acceptance (all on the hosted URL):**
+
+| Scenario | Pass condition |
+|---|---|
+| N1 Write and keep | Note saved, entry marked read, reload: note and read state both present |
+| N2 Second device | Fresh browser shows the same note |
+| N3 Back to read entries | From the caught-up page, reach the read entry and edit its note |
+| N4 Unsafe content | `<script>`, `<img onerror>`, `javascript:` link in a note render inert |
+| N5 Ownership | Second account gets 404 for all note requests; first account's note unchanged |
+| N6 Independence | Mark read/unread and re-add the feed; note unchanged |
+| N7 Failure | Failed or oversize save shows an error and keeps the text |
+
+---
+
+## Task ordering
+
+```
+T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8
+```
+
+T3 must show a green Vercel preview before T4 relies on the renderer. T7 can run any time after T2, and must run before T8.
+
+---
+
+## What comes next (spec 03)
+
+Remaining P0 work from PRD §9: website feed discovery, unsubscribe polish, source-specific browsing checks, OPML import and export (round-trip and repeat import), keyboard and mobile pass, then the submission rehearsal. Both discovery and OPML stay P0; if time threatens submission, bring the owner a specific proposal to defer one.
