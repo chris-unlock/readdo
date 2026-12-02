@@ -171,7 +171,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      schema_version: { Args: never; Returns: string }
     }
     Enums: {
       [_ in never]: never

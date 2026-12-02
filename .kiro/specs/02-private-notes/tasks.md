@@ -27,6 +27,28 @@ Run commands with Node 22.22.2 or newer (the owner's machine uses fnm; load it w
 
 ---
 
+## T1b · Migration gate on Vercel builds
+
+**Goal:** A production deploy cannot go live while the cloud database is behind the migrations in the repo.
+
+**Steps:**
+1. `supabase/migrations/0004_schema_version.sql`: `public.schema_version()` returns the newest applied migration number (security definer, callable by `anon`, exposes nothing else). **Done.**
+2. `scripts/migration-check.mjs` (logic) and `scripts/check-migrations.mjs` (entry), wired into `npm run build` as `node scripts/check-migrations.mjs && next build`. **Done.**
+   - Vercel production builds fail if the database is behind, unreachable, or missing `schema_version()`. A failed production build leaves the current deployment serving.
+   - Vercel preview builds warn only (previews share the cloud database).
+   - Any other build (a laptop, no `VERCEL_ENV`) skips the check.
+   - It uses only `NEXT_PUBLIC_SUPABASE_URL` and the publishable key already in Vercel. No service-role key or CLI token.
+3. `tests/migration-check.test.ts` covers version comparison, finding the newest local migration, and each failure message. **Done.**
+4. Regenerate types (`npm run db:types`). **Done.**
+
+**Check:**
+- Run against the local stack as a simulated production build: current database passes; a fake `0099` migration fails with both versions and "run supabase db push"; the same case as a preview warns and exits 0; an unreachable database fails; with no `VERCEL_ENV` it skips. **All verified 2026-12-01.**
+- `npm run build` locally still works.
+
+**Rollout note:** the gate reads `schema_version()`, which only exists after `0004` is pushed. So the first production push must run `supabase db push` for 0002 to 0004 *before* the first deploy that includes this task. If the deploy comes first, the build fails with "push migration 0004", which is the intended safe failure.
+
+---
+
 ## T2 · Notes API routes
 
 **Goal:** A signed-in owner can get, save and delete a note on their own entry. Anyone else gets a 401 or a 404.
@@ -172,8 +194,10 @@ Run commands with Node 22.22.2 or newer (the owner's machine uses fnm; load it w
 ## Task ordering
 
 ```
-T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8
+T1 → T1b → T2 → T3 → T4 → T5 → T6 → T7 → T8
 ```
+
+T8 applies the migrations to production (`supabase db push`, 0002 to 0004) before the code deploy. T1b makes the production build refuse to go live if that was skipped.
 
 T3 must show a green Vercel preview before T4 relies on the renderer. T7 can run any time after T2, and must run before T8.
 

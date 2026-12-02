@@ -94,6 +94,8 @@ Why the `repair` step: migration 0001 was pasted into the SQL editor, so the hos
 
 What `db push` changes in production: it creates `notes`, grants `authenticated` the four row privileges, and revokes `anon` access and the extra `TRUNCATE`, `REFERENCES` and `TRIGGER` privileges the platform's old defaults gave the API roles. Row-level security already blocked `anon`, so this tightens an unused path. It does not change any rows.
 
+**Deploy gate.** `npm run build` runs `scripts/check-migrations.mjs` first. On a Vercel production build it calls the public RPC `schema_version()` (migration `0004`) with the publishable key already in the build environment and compares the answer with the highest-numbered file in `supabase/migrations/`. If the database is behind, unreachable, or lacks the function, the build fails and the live deployment keeps serving. Preview builds warn only, and builds outside Vercel skip the check. Chosen over Vercel's Ignored Build Step because that step skips builds with inverted exit codes and leaves canceled deployments, and over an automatic `db push` in the build because that would need database credentials in Vercel and would make production changes without the owner's go-ahead.
+
 The local stack runs from `supabase/config.toml` (project id `readdo`, ports 54321 and up). Other Supabase stacks on the machine belong to other projects and are not touched.
 
 The ownership test (T7) runs against the local stack, so it needs no production credentials and creates no users in production.

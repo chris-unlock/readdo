@@ -23,4 +23,5 @@ Schema changes are migration files in `supabase/migrations/`, applied with the S
 ## Production
 
 - Production changes only through `supabase db push`, after `supabase db push --dry-run` has been read and the owner has said to go ahead. The owner runs `supabase login` and `supabase link`; do not read or write `.env.local` or any credential file.
+- `npm run build` runs `scripts/check-migrations.mjs` first. On Vercel production builds it fails if the cloud database is behind the migrations in the repo, so the order is always: `supabase db push`, then deploy the code. Preview builds only warn. Never add a migration file without also pushing it before the deploy that depends on it.
 - Migration 0001 was applied by hand before the CLI workflow existed. `supabase migration repair --status applied 0001` is needed once after linking, before the first `db push`.
