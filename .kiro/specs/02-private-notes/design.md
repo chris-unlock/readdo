@@ -27,9 +27,13 @@ Everything from spec 01 stays as built. This spec adds one table, three route ha
 
 ## Data model
 
-New migration `supabase/migrations/0002_notes.sql`:
+Two new migrations, both applied with the Supabase CLI (see "Database workflow" below):
+
+- `supabase/migrations/0002_api_grants.sql`: explicit table grants for the three spec-01 tables. New Supabase projects no longer auto-grant table access to the API roles, so without this file a fresh project built from the repo returns "permission denied". It gives `authenticated` select/insert/update/delete, gives `service_role` full access, and removes everything from `anon` (the app never touches these tables without a session).
+- `supabase/migrations/0003_notes.sql`: the notes table, its grants and its policies, shown below.
 
 ```sql
+-- 0003_notes.sql (grants and revokes omitted here; see the file)
 CREATE TABLE IF NOT EXISTS notes (
   user_id    uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   entry_id   uuid NOT NULL REFERENCES feed_entries(id) ON DELETE CASCADE,
@@ -69,7 +73,30 @@ Notes:
 - `ON DELETE CASCADE` from `feed_entries` is why unsubscribing deletes notes (decision D1). Re-ingesting a feed uses `ignoreDuplicates`, which never deletes or replaces an entry row, so notes are not touched (REQ-NOTE-12).
 - The table has no column or policy that allows another user to read a note. A later "publish" feature adds its own table or column; nothing here blocks it.
 
-**Applying it:** the migration is applied by the owner in the Supabase SQL editor, as in spec 01. `lib/supabase/types.ts` is extended by hand for `notes` to match the migration, and can be regenerated with `supabase gen types` later.
+---
+
+## Database workflow (Docker and the Supabase CLI)
+
+Schema changes are migration files, applied with the Supabase CLI. Nothing is pasted into the SQL editor.
+
+| Step | Command | Where |
+|---|---|---|
+| Start the local stack (Docker) | `npm run db:start` | local |
+| Apply pending migrations | `npm run db:migrate` (`supabase migration up --local`) | local; keeps local data |
+| Regenerate types | `npm run db:types` | local; writes `lib/supabase/types.ts` |
+| Start over from migrations only | `supabase db reset` | local; wipes local data, so ask first |
+| Link to the hosted project | `supabase login`, then `supabase link --project-ref <ref>` | owner, once |
+| Align history for 0001 | `supabase migration repair --status applied 0001` | owner, once (0001 was applied by hand) |
+| Preview the production change | `supabase db push --dry-run` | hosted; read-only |
+| Apply to production | `supabase db push` | hosted; needs the owner's go-ahead |
+
+Why the `repair` step: migration 0001 was pasted into the SQL editor, so the hosted project's migration history is empty. Without the repair, `db push` would try to run 0001 again and fail on its `CREATE POLICY` statements.
+
+What `db push` changes in production: it creates `notes`, grants `authenticated` the four row privileges, and revokes `anon` access and the extra `TRUNCATE`, `REFERENCES` and `TRIGGER` privileges the platform's old defaults gave the API roles. Row-level security already blocked `anon`, so this tightens an unused path. It does not change any rows.
+
+The local stack runs from `supabase/config.toml` (project id `readdo`, ports 54321 and up). Other Supabase stacks on the machine belong to other projects and are not touched.
+
+The ownership test (T7) runs against the local stack, so it needs no production credentials and creates no users in production.
 
 ---
 

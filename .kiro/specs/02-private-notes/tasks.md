@@ -12,17 +12,18 @@ Run commands with Node 22.22.2 or newer (the owner's machine uses fnm; load it w
 
 ## T1 · Notes table, types and query helpers
 
-**Goal:** The `notes` table exists with row-level security, and typed helpers cover every query the feature needs.
+**Goal:** The `notes` table exists with row-level security and explicit grants, and typed helpers cover every query the feature needs. Done with Docker and the Supabase CLI, not by hand.
 
 **Steps:**
-1. Write `supabase/migrations/0002_notes.sql` exactly as in `design.md` (table, index, four policies).
-2. **Owner action:** apply the migration in the Supabase SQL editor. Confirm the `notes` table shows "RLS enabled" with four policies.
-3. Extend `lib/supabase/types.ts` with the `notes` table (`Row`, `Insert`, `Update`, relationship to `feed_entries`).
+1. Write `supabase/migrations/0002_api_grants.sql` (grants for the three spec-01 tables) and `supabase/migrations/0003_notes.sql` (table, index, grants, four policies). **Done 2026-12-01.**
+2. Apply them to the local Docker stack with `npm run db:migrate`. **Done.** Local `supabase migration list` shows 0001 to 0003.
+3. Regenerate types from the local database with `npm run db:types`. **Done.** `lib/supabase/types.ts` gained the `notes` table and nothing else.
 4. Add to `lib/db.ts`: `getNote`, `upsertNote`, `deleteNote`, `getReadEntries`, `getEntriesWithNotes`, `getNoteCountsBySubscription`, plus a `has_note` field on the new list types.
 
 **Check:**
 - `npx tsc --noEmit` and `npm run lint` pass.
-- In the SQL editor, as a signed-out role, `select * from notes` returns zero rows.
+- Local database: RLS is on for all four tables; `anon` has no privileges on them; `authenticated` has only select, insert, update, delete. **Verified.**
+- Production is not changed by this task. It is changed once, in T8, with `supabase db push`.
 
 ---
 
@@ -124,16 +125,16 @@ Run commands with Node 22.22.2 or newer (the owner's machine uses fnm; load it w
 **Goal:** Prove that a second account cannot see or change the first account's data in the database itself, including the notes table. This closes the open item from spec 01 (A6 was verified by hand only).
 
 **Steps:**
-1. Add `tests/db-ownership.test.ts`, skipped unless `RUN_DB_TESTS=1` and the three Supabase variables are present in the shell environment. The test never reads `.env.local`.
+1. Add `tests/db-ownership.test.ts`. It runs against the **local Docker stack only**. It is skipped unless `READDO_TEST_SUPABASE_URL`, `READDO_TEST_PUBLISHABLE_KEY` and `READDO_TEST_SERVICE_ROLE_KEY` are set, and it refuses to run unless the URL's host is `127.0.0.1` or `localhost`, so it can never create users in production. It never reads `.env.local`.
 2. The test uses the service-role client to create two throwaway users (emails like `readdo-test-<random>@example.invalid`, with passwords generated in the test), then signs each in with the publishable key through a separate client.
 3. As user A (service role): insert a subscription, an entry, a read state and a note.
 4. As user B (session client): `select` on each of the four tables returns no rows; `update` and `delete` on A's rows change nothing; `insert` of a note against A's entry is rejected; `insert` of a note with `user_id` set to A is rejected.
 5. Confirm A's rows are unchanged afterwards.
 6. In a `finally` block, delete both users (cascade removes their rows). Delete by user ID only, never by pattern.
 
-**Owner action:** run it once from your terminal with the environment variables set, for example `$env:RUN_DB_TESTS = "1"` and the three Supabase variables for the project, then `npm test`. Use a project you accept test users in. The test only creates and removes its own two users.
+**How it runs:** `npm run db:start` (if the stack is not up), then set the three `READDO_TEST_*` variables for the test process from `supabase status -o env` (local development keys, not secrets, and not written to any file), then `npm test`. No owner action or production credential is needed.
 
-**Check:** all assertions pass against the Supabase project; no rows from the test remain.
+**Check:** all assertions pass against the local stack; no rows from the test remain.
 
 ---
 
@@ -144,7 +145,12 @@ Run commands with Node 22.22.2 or newer (the owner's machine uses fnm; load it w
 **Steps:**
 1. Run `npm test`, `npm run lint`, `npx tsc --noEmit`, `npm run build`, `npm audit --omit=dev`.
 2. Push to `main`. Confirm the Vercel production build is green.
-3. **Owner action:** confirm migration 0002 is applied to the production project.
+3. **Apply the migrations to production with the CLI** (the owner authorizes the push):
+   1. **Owner, once:** `supabase login`, then `supabase link --project-ref <ref>` (the ref is the subdomain of the project URL; the CLI asks for the database password).
+   2. **Owner, once:** `supabase migration repair --status applied 0001`, because 0001 was pasted into the SQL editor and the hosted history is empty.
+   3. Run `supabase db push --dry-run` and read the list: it must show only 0002 and 0003.
+   4. With the owner's go-ahead, run `supabase db push`.
+   5. Confirm `supabase migration list` shows 0001 to 0003 on both sides, and that the reading loop still works on the hosted app (add a feed, mark an entry read) before testing notes.
 4. Walk N1–N7 from `requirements.md` in a fresh browser on the hosted app. Include a second device or a second browser for N2, and the second account for N5.
 5. Keyboard-only pass over the editor and the read page. 375 px mobile pass over the editor and read page.
 6. Close `docs/plans/2026-12-01_private-notes.md` and prepend a `WORKLOG.md` entry (Goal, Changes Made, Testing Done, Next Steps, Notes; add a Retro if something went wrong).

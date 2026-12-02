@@ -23,6 +23,13 @@ Exactly what the spec says. No sharing, no publishing, no export, no search.
 4. Build, test, deploy, hosted walkthrough N1–N7.
 5. Close this plan; prepend a worklog entry.
 
+## Decisions recorded
+
+- **Database workflow (owner request, 2026-12-01):** schema changes are CLI migrations against the local Docker stack, then `supabase db push` to production. No SQL pasted into the dashboard. See `.kiro/steering/database.md`.
+- **Explicit grants:** migration 0001 left the API roles without table privileges on a fresh project (new Supabase default). `0002_api_grants.sql` fixes that for the existing tables; `0003_notes.sql` carries its own grants. `anon` gets nothing.
+- **Ownership test runs locally:** T7 targets the Docker stack and refuses non-local hosts, so it needs no production credentials.
+- **Production alignment:** the hosted history is empty because 0001 was applied by hand. One-time `supabase migration repair --status applied 0001` after the owner links the project.
+
 ## Risks
 
 | Risk | Mitigation |
