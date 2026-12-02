@@ -1,0 +1,63 @@
+'use client'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useTransition } from 'react'
+import type { Database } from '@/lib/supabase/types'
+
+type Subscription = Database['public']['Tables']['subscriptions']['Row']
+
+export function SubscriptionList({
+  subscriptions,
+  unreadCounts,
+}: {
+  subscriptions: Subscription[]
+  unreadCounts: Record<string, number>
+}) {
+  const router = useRouter()
+  const [isPending, startTransition] = useTransition()
+
+  async function handleUnsubscribe(id: string) {
+    await fetch(`/api/subscriptions/${id}`, { method: 'DELETE' })
+    startTransition(() => router.refresh())
+  }
+
+  return (
+    <ul className="divide-y divide-zinc-100 dark:divide-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden">
+      {subscriptions.map((sub) => {
+        const unread = unreadCounts[sub.id] ?? 0
+        return (
+          <li
+            key={sub.id}
+            className="flex items-center justify-between gap-4 px-4 py-3 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+          >
+            <div className="min-w-0 flex-1">
+              <Link
+                href={`/subscriptions/${sub.id}`}
+                className="font-medium text-sm text-zinc-900 dark:text-zinc-50 hover:underline underline-offset-2 truncate block"
+              >
+                {sub.title}
+              </Link>
+              <p className="text-xs text-zinc-400 dark:text-zinc-500 truncate mt-0.5">
+                {sub.feed_url}
+              </p>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              {unread > 0 && (
+                <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                  {unread} unread
+                </span>
+              )}
+              <button
+                onClick={() => handleUnsubscribe(sub.id)}
+                disabled={isPending}
+                className="text-xs text-zinc-400 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50 transition-colors"
+              >
+                Unsubscribe
+              </button>
+            </div>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
