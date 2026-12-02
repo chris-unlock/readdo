@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import 'server-only'
 import dns from 'node:dns/promises'
+import net from 'node:net'
 
 export class FetchBlockedError extends Error {
   constructor(message: string) {
@@ -18,123 +19,202 @@ export class FetchSizeLimitError extends Error {
 
 const SIZE_LIMIT = 5 * 1024 * 1024 // 5 MB
 const TIMEOUT_MS = 10_000
+const MAX_REDIRECTS = 5
 
-// RFC 1918, loopback, link-local IPv4 ranges
-const BLOCKED_IPV4 = [
-  /^10\./,
-  /^172\.(1[6-9]|2\d|3[01])\./,
-  /^192\.168\./,
-  /^127\./,
-  /^169\.254\./,
-  /^0\./,
-]
-
-// Loopback + link-local IPv6
-const BLOCKED_IPV6 = [/^::1$/, /^fe80:/i, /^fc/i, /^fd/i]
-
-function isPrivateIPv4(ip: string): boolean {
-  return BLOCKED_IPV4.some((re) => re.test(ip))
+function isBlockedIPv4(ip: string): boolean {
+  const [a, b, c] = ip.split('.').map(Number)
+  return (
+    a === 0 || // "this" network
+    a === 10 || // RFC 1918
+    a === 127 || // loopback
+    (a === 100 && b >= 64 && b <= 127) || // carrier-grade NAT
+    (a === 169 && b === 254) || // link-local, cloud metadata
+    (a === 172 && b >= 16 && b <= 31) || // RFC 1918
+    (a === 192 && b === 168) || // RFC 1918
+    (a === 192 && b === 0 && c === 0) || // IETF protocol assignments
+    (a === 198 && (b === 18 || b === 19)) || // benchmarking
+    a >= 224 // multicast, reserved, broadcast
+  )
 }
 
-function isPrivateIPv6(ip: string): boolean {
-  return BLOCKED_IPV6.some((re) => re.test(ip))
+function isBlockedIPv6(ip: string): boolean {
+  const addr = ip.toLowerCase()
+  if (addr === '::' || addr === '::1') return true
+
+  // IPv4-mapped, dotted form (::ffff:127.0.0.1) and hex form (::ffff:7f00:1)
+  const dotted = addr.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/)
+  if (dotted) return isBlockedIPv4(dotted[1])
+  const hex = addr.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/)
+  if (hex) {
+    const hi = parseInt(hex[1], 16)
+    const lo = parseInt(hex[2], 16)
+    return isBlockedIPv4(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`)
+  }
+
+  return (
+    /^fe[89ab]/.test(addr) || // fe80::/10 link-local
+    /^f[cd]/.test(addr) || // fc00::/7 unique local
+    addr.startsWith('ff') || // multicast
+    addr.startsWith('64:ff9b:') // NAT64
+  )
 }
 
-async function checkHostSafe(hostname: string): Promise<void> {
+function isBlockedIp(ip: string): boolean {
+  if (net.isIPv4(ip)) return isBlockedIPv4(ip)
+  if (net.isIPv6(ip)) return isBlockedIPv6(ip)
+  return true // not a valid IP: refuse rather than guess
+}
+
+/**
+ * Reject hosts that are, or resolve to, private/internal addresses.
+ * IP literals are checked directly; names are resolved with the same
+ * resolver fetch uses (dns.lookup), and every returned address must be public.
+ */
+async function assertPublicHost(hostname: string): Promise<void> {
+  const host = hostname.replace(/^\[|\]$/g, '') // strip IPv6 brackets
+
+  if (net.isIP(host)) {
+    if (isBlockedIp(host)) {
+      throw new FetchBlockedError(
+        `Feed URL points to a private/internal address (${host})`
+      )
+    }
+    return
+  }
+
+  let addresses: { address: string }[]
   try {
-    const v4 = await dns.resolve4(hostname).catch(() => [])
-    for (const ip of v4) {
-      if (isPrivateIPv4(ip)) {
-        throw new FetchBlockedError(
-          `Feed URL resolves to a private/internal address (${ip})`
-        )
-      }
-    }
+    addresses = await dns.lookup(host, { all: true })
+  } catch {
+    // Unresolvable name: let fetch surface a friendly network error
+    return
+  }
 
-    const v6 = await dns.resolve6(hostname).catch(() => [])
-    for (const ip of v6) {
-      if (isPrivateIPv6(ip)) {
-        throw new FetchBlockedError(
-          `Feed URL resolves to a private/internal address (${ip})`
-        )
-      }
+  for (const { address } of addresses) {
+    if (isBlockedIp(address)) {
+      throw new FetchBlockedError(
+        `Feed URL resolves to a private/internal address (${address})`
+      )
     }
-  } catch (err) {
-    if (err instanceof FetchBlockedError) throw err
-    // DNS lookup failures are not blocked — let fetch surface the network error
   }
 }
 
-export async function fetchFeedXml(url: string): Promise<string> {
-  // 1. Validate scheme
+function parseFeedUrl(raw: string): URL {
   let parsed: URL
   try {
-    parsed = new URL(url)
+    parsed = new URL(raw)
   } catch {
-    throw new FetchBlockedError(`Invalid URL: ${url}`)
+    throw new FetchBlockedError(`Invalid URL: ${raw}`)
   }
-
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     throw new FetchBlockedError(
       `Only HTTP and HTTPS feed URLs are allowed (got ${parsed.protocol})`
     )
   }
+  return parsed
+}
 
-  // 2. DNS safety check before fetching
-  await checkHostSafe(parsed.hostname)
+function describeNetworkError(err: any): string {
+  const code: string | undefined = err?.cause?.code ?? err?.code
+  switch (code) {
+    case 'ENOTFOUND':
+    case 'EAI_AGAIN':
+      return "We couldn't find that website. Check the address and try again."
+    case 'ECONNREFUSED':
+    case 'ECONNRESET':
+      return 'That server refused the connection. Try again later or check the address.'
+    case 'ETIMEDOUT':
+    case 'UND_ERR_CONNECT_TIMEOUT':
+      return 'That server took too long to respond. Try again later.'
+    default:
+      if (code?.startsWith('ERR_TLS') || code?.includes('CERT')) {
+        return "That site's security certificate could not be verified."
+      }
+      return "We couldn't reach that feed. Check the address and try again."
+  }
+}
 
-  // 3. Fetch with timeout and size cap
+export async function fetchFeedXml(url: string): Promise<string> {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS)
 
-  let response: Response
   try {
-    response = await fetch(url, {
-      signal: controller.signal,
-      headers: { 'User-Agent': 'Readdo/1.0 feed reader' },
-      redirect: 'follow',
-    })
-  } catch (err: any) {
-    clearTimeout(timeout)
-    if (err?.name === 'AbortError') {
-      throw new Error(`Feed request timed out after ${TIMEOUT_MS / 1000}s`)
-    }
-    throw new Error(`Could not reach feed: ${err?.message ?? String(err)}`)
-  }
-  clearTimeout(timeout)
+    // Follow redirects by hand so every hop is validated before it is fetched
+    let current = parseFeedUrl(url)
+    let response: Response | null = null
 
-  if (!response.ok) {
-    throw new Error(
-      `Feed server returned ${response.status} ${response.statusText}`
-    )
-  }
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      await assertPublicHost(current.hostname)
 
-  // 4. Stream with size cap
-  const reader = response.body?.getReader()
-  if (!reader) throw new Error('Feed response had no body')
-
-  const chunks: Uint8Array[] = []
-  let total = 0
-
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    if (value) {
-      total += value.byteLength
-      if (total > SIZE_LIMIT) {
-        reader.cancel()
-        throw new FetchSizeLimitError()
+      try {
+        response = await fetch(current, {
+          signal: controller.signal,
+          headers: { 'User-Agent': 'Readdo/1.0 feed reader' },
+          redirect: 'manual',
+        })
+      } catch (err: any) {
+        if (err?.name === 'AbortError') {
+          throw new Error(`Feed request timed out after ${TIMEOUT_MS / 1000}s`)
+        }
+        throw new Error(describeNetworkError(err))
       }
-      chunks.push(value)
+
+      if (response.status >= 300 && response.status < 400) {
+        const location = response.headers.get('location')
+        await response.body?.cancel()
+        if (!location) throw new Error('Feed redirected without a destination')
+        if (hop === MAX_REDIRECTS) throw new Error('Feed redirected too many times')
+        current = parseFeedUrl(new URL(location, current).toString())
+        continue
+      }
+      break
     }
-  }
 
-  const buffer = new Uint8Array(total)
-  let offset = 0
-  for (const chunk of chunks) {
-    buffer.set(chunk, offset)
-    offset += chunk.byteLength
-  }
+    if (!response) throw new Error('Feed request failed')
 
-  return new TextDecoder().decode(buffer)
+    if (!response.ok) {
+      throw new Error(
+        `Feed server returned ${response.status} ${response.statusText}`
+      )
+    }
+
+    // Stream with size cap (timeout stays armed while the body downloads)
+    const reader = response.body?.getReader()
+    if (!reader) throw new Error('Feed response had no body')
+
+    const chunks: Uint8Array[] = []
+    let total = 0
+
+    while (true) {
+      let chunk: ReadableStreamReadResult<Uint8Array>
+      try {
+        chunk = await reader.read()
+      } catch (err: any) {
+        if (err?.name === 'AbortError') {
+          throw new Error(`Feed request timed out after ${TIMEOUT_MS / 1000}s`)
+        }
+        throw new Error(describeNetworkError(err))
+      }
+      if (chunk.done) break
+      if (chunk.value) {
+        total += chunk.value.byteLength
+        if (total > SIZE_LIMIT) {
+          reader.cancel()
+          throw new FetchSizeLimitError()
+        }
+        chunks.push(chunk.value)
+      }
+    }
+
+    const buffer = new Uint8Array(total)
+    let offset = 0
+    for (const chunk of chunks) {
+      buffer.set(chunk, offset)
+      offset += chunk.byteLength
+    }
+
+    return new TextDecoder().decode(buffer)
+  } finally {
+    clearTimeout(timeout)
+  }
 }
