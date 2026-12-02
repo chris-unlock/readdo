@@ -166,3 +166,71 @@ export async function deleteReadState(supabase: Client, entryId: string) {
 
   if (error) throw new Error(error.message)
 }
+
+// ─── Notes ───────────────────────────────────────────────────────────────────
+
+/** Matches the database check: char_length(body) BETWEEN 1 AND 20000. */
+export const NOTE_MAX_LENGTH = 20_000
+
+/** Postgres counts characters (code points), not UTF-16 units like String.length. */
+export function noteLength(body: string): number {
+  return Array.from(body).length
+}
+
+export type Note = { body: string; updated_at: string }
+
+export async function getNote(supabase: Client, entryId: string): Promise<Note | null> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) throw new Error('Not authenticated')
+
+  const { data, error } = await supabase
+    .from('notes')
+    .select('body, updated_at')
+    .eq('user_id', user.id)
+    .eq('entry_id', entryId)
+    .maybeSingle()
+
+  if (error) throw new Error(error.message)
+  return data
+}
+
+/** Saves the note exactly as given. Returns the new updated_at timestamp. */
+export async function upsertNote(
+  supabase: Client,
+  entryId: string,
+  body: string
+): Promise<string> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) throw new Error('Not authenticated')
+
+  const updatedAt = new Date().toISOString()
+  // created_at is not in the payload, so an update keeps the original value.
+  const { error } = await supabase
+    .from('notes')
+    .upsert(
+      { user_id: user.id, entry_id: entryId, body, updated_at: updatedAt },
+      { onConflict: 'user_id,entry_id' }
+    )
+
+  if (error) throw new Error(error.message)
+  return updatedAt
+}
+
+export async function deleteNote(supabase: Client, entryId: string) {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) throw new Error('Not authenticated')
+
+  const { error } = await supabase
+    .from('notes')
+    .delete()
+    .eq('user_id', user.id)
+    .eq('entry_id', entryId)
+
+  if (error) throw new Error(error.message)
+}

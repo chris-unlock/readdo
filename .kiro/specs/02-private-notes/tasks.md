@@ -18,7 +18,7 @@ Run commands with Node 22.22.2 or newer (the owner's machine uses fnm; load it w
 1. Write `supabase/migrations/0002_api_grants.sql` (grants for the three spec-01 tables) and `supabase/migrations/0003_notes.sql` (table, index, grants, four policies). **Done 2026-12-01.**
 2. Apply them to the local Docker stack with `npm run db:migrate`. **Done.** Local `supabase migration list` shows 0001 to 0003.
 3. Regenerate types from the local database with `npm run db:types`. **Done.** `lib/supabase/types.ts` gained the `notes` table and nothing else.
-4. Add to `lib/db.ts`: `getNote`, `upsertNote`, `deleteNote`, `getReadEntries`, `getEntriesWithNotes`, `getNoteCountsBySubscription`, plus a `has_note` field on the new list types.
+4. Add to `lib/db.ts`: `getNote`, `upsertNote`, `deleteNote` (**done with T2**), then `getReadEntries`, `getEntriesWithNotes`, `getNoteCountsBySubscription` and a `has_note` field on the new list types (**with T5 and T6**, where they are first used).
 
 **Check:**
 - `npx tsc --noEmit` and `npm run lint` pass.
@@ -52,6 +52,8 @@ Run commands with Node 22.22.2 or newer (the owner's machine uses fnm; load it w
 ## T2 · Notes API routes
 
 **Goal:** A signed-in owner can get, save and delete a note on their own entry. Anyone else gets a 401 or a 404.
+
+**Status:** Done 2026-12-01. `app/api/entries/[id]/note/route.ts`, `getNote` / `upsertNote` / `deleteNote` in `lib/db.ts`, `tests/notes-api.test.ts` (20 tests). Beyond the checks below, the tests also cover: invalid entry id returns 404, a body with null characters is rejected (Postgres cannot store them), length counts characters the way the database does (emoji count once), and the owner and entry come from the session and URL, never the body. Mutation check: removing the ownership check fails 3 tests; trimming the stored body fails the exact-storage test. The tests use a fake client; the real database behavior (constraint, upsert keeping `created_at`, policies) is exercised in T7.
 
 **Steps:**
 1. Create `app/api/entries/[id]/note/route.ts` with `GET`, `PUT` and `DELETE` as specified in `design.md`.
