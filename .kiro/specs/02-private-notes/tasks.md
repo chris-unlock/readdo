@@ -142,6 +142,8 @@ Run commands with Node 22.22.2 or newer (the owner's machine uses fnm; load it w
 
 **Goal:** Unsubscribing never silently deletes notes.
 
+**Status:** Code done 2026-12-01: `getNoteCountsBySubscription` in `lib/db.ts` (validated against the local schema), count passed from the subscriptions page, confirmation in `SubscriptionList`. If the count cannot be fetched, the prompt warns generically instead of skipping the warning. Manual check below still to do.
+
 **Steps:**
 1. In `app/(app)/subscriptions/page.tsx`, call `getNoteCountsBySubscription` and pass `noteCounts` to `SubscriptionList`.
 2. In `components/SubscriptionList.tsx`, when the count is above zero, run `window.confirm` naming the source and the number of notes before sending DELETE. Cancelling does nothing.
@@ -163,6 +165,8 @@ Run commands with Node 22.22.2 or newer (the owner's machine uses fnm; load it w
 4. As user B (session client): `select` on `notes` returns no rows; `update` and `delete` on A's note change nothing; `insert` of a note against A's entry is rejected; `insert` of a note with `user_id` set to A is rejected.
 5. Confirm A's note is unchanged afterwards.
 6. In a `finally` block, delete both users (cascade removes their rows). Delete by user ID only, never by pattern.
+
+**Status:** Done and passing 2026-12-01: `tests/db-ownership.test.ts`, 7 tests against the local stack, including two controls (owner can read; a user can write on their own entry) so it cannot pass just because grants are broken. It covers: another user cannot read the note or entry, cannot update or delete the note, cannot attach a note to someone else's entry (as themselves or as the owner); the database rejects empty and oversize bodies; a signed-out client sees nothing. It cleans up after itself (verified: 0 leftover users or rows). Skipped by default.
 
 **How it runs:** `npm run db:start` (if the stack is not up), then set the three `READDO_TEST_*` variables for the test process from `supabase status -o env` (local development keys, not secrets, and not written to any file), then `npm test`. No owner action or production credential is needed.
 

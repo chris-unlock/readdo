@@ -301,3 +301,27 @@ export async function getEntriesWithNotes(supabase: Client): Promise<ListedEntry
     .map((row: any) => toListedEntry({ ...row.feed_entries, notes: [1] }, row.updated_at))
     .sort(newestFirst)
 }
+
+/** Number of the user's notes on each subscription's entries. Used to warn before unsubscribing. */
+export async function getNoteCountsBySubscription(
+  supabase: Client
+): Promise<Record<string, number>> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) throw new Error('Not authenticated')
+
+  const { data, error } = await supabase
+    .from('notes')
+    .select('entry_id, feed_entries!inner ( subscription_id )')
+    .eq('user_id', user.id)
+
+  if (error) throw new Error(error.message)
+
+  const counts: Record<string, number> = {}
+  for (const row of (data ?? []) as any[]) {
+    const subscriptionId = row.feed_entries?.subscription_id
+    if (subscriptionId) counts[subscriptionId] = (counts[subscriptionId] ?? 0) + 1
+  }
+  return counts
+}

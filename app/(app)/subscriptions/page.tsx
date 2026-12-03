@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { getSubscriptions, getEntries } from '@/lib/db'
+import { getSubscriptions, getEntries, getNoteCountsBySubscription } from '@/lib/db'
 import { AddFeedForm } from '@/components/AddFeedForm'
 import { SubscriptionList } from '@/components/SubscriptionList'
 
@@ -7,9 +7,12 @@ export const metadata = { title: 'Subscriptions — Readdo' }
 
 export default async function SubscriptionsPage() {
   const supabase = await createClient()
-  const [subscriptions, allEntries] = await Promise.all([
+  const [subscriptions, allEntries, noteCounts] = await Promise.all([
     getSubscriptions(supabase),
     getEntries(supabase, { unreadOnly: true }),
+    // null means "could not check": the unsubscribe prompt then warns generically
+    // instead of silently skipping the warning.
+    getNoteCountsBySubscription(supabase).catch(() => null),
   ])
 
   // Build unread count per subscription
@@ -35,6 +38,7 @@ export default async function SubscriptionsPage() {
           <SubscriptionList
             subscriptions={subscriptions}
             unreadCounts={unreadCounts}
+            noteCounts={noteCounts}
           />
         </div>
       )}

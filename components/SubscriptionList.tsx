@@ -9,15 +9,37 @@ type Subscription = Database['public']['Tables']['subscriptions']['Row']
 export function SubscriptionList({
   subscriptions,
   unreadCounts,
+  noteCounts,
 }: {
   subscriptions: Subscription[]
   unreadCounts: Record<string, number>
+  /** Notes per subscription, or null when the count could not be checked. */
+  noteCounts: Record<string, number> | null
 }) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
-  async function handleUnsubscribe(id: string) {
-    await fetch(`/api/subscriptions/${id}`, { method: 'DELETE' })
+  async function handleUnsubscribe(sub: Subscription) {
+    // Unsubscribing deletes the source's entries, and any notes on them with it.
+    // Never do that without telling the reader.
+    if (noteCounts === null) {
+      const ok = window.confirm(
+        `Unsubscribe from "${sub.title}"? We could not check whether you have notes on its entries. Unsubscribing deletes the entries and any notes on them.`
+      )
+      if (!ok) return
+    } else {
+      const notes = noteCounts[sub.id] ?? 0
+      if (notes > 0) {
+        const ok = window.confirm(
+          `Unsubscribe from "${sub.title}"? This also deletes ${notes} ${
+            notes === 1 ? 'note' : 'notes'
+          } you wrote on its entries. This cannot be undone.`
+        )
+        if (!ok) return
+      }
+    }
+
+    await fetch(`/api/subscriptions/${sub.id}`, { method: 'DELETE' })
     startTransition(() => router.refresh())
   }
 
@@ -48,7 +70,7 @@ export function SubscriptionList({
                 </span>
               )}
               <button
-                onClick={() => handleUnsubscribe(sub.id)}
+                onClick={() => handleUnsubscribe(sub)}
                 disabled={isPending}
                 className="text-xs text-zinc-400 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50 transition-colors"
               >
