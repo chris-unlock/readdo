@@ -66,6 +66,25 @@ function looksLikeHtml(res: FetchedResource): boolean {
  * against the page's final URL (and any `<base href>`). jsdom runs no scripts
  * and loads no resources with its default options.
  */
+/**
+ * Order advertised feeds so the whole-site feed is tried first. Sites (WordPress
+ * especially) often list a category or comments feed before the main one, e.g.
+ * Jalopnik advertises /category/news/feed/ ahead of /feed/. Comments feeds go
+ * last; otherwise the shortest path wins. The sort is stable, so equal paths
+ * keep the page's order.
+ */
+export function rankFeedLinks(urls: string[]): string[] {
+  const score = (href: string) => {
+    const u = new URL(href)
+    const path = u.pathname + u.search
+    return [/comment/i.test(path) ? 1 : 0, path.length] as const
+  }
+  return urls
+    .map((href, i) => ({ href, i, s: score(href) }))
+    .sort((a, b) => a.s[0] - b.s[0] || a.s[1] - b.s[1] || a.i - b.i)
+    .map((x) => x.href)
+}
+
 export function findFeedLinks(html: string, pageUrl: string): string[] {
   const headEnd = html.search(/<\/head\s*>/i)
   const scan = headEnd >= 0 ? html.slice(0, headEnd) : html.slice(0, MAX_HTML_SCAN)
@@ -89,7 +108,7 @@ export function findFeedLinks(html: string, pageUrl: string): string[] {
       }
       if (!found.includes(href)) found.push(href)
     }
-    return found
+    return rankFeedLinks(found)
   } finally {
     dom.window.close()
   }

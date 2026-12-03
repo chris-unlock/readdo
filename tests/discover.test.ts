@@ -11,7 +11,7 @@ vi.mock('node:dns/promises', () => ({
   },
 }))
 
-import { resolveFeed, NO_FEED_FOUND } from '@/lib/feed/discover'
+import { resolveFeed, rankFeedLinks, NO_FEED_FOUND } from '@/lib/feed/discover'
 import { FetchBlockedError } from '@/lib/feed/fetch'
 
 const RSS = `<?xml version="1.0"?><rss version="2.0"><channel><title>Example</title>
@@ -86,6 +86,44 @@ describe('resolveFeed: unsafe discovered links are refused', () => {
       FetchBlockedError
     )
     expect(requested().some((u) => u.includes('127.0.0.1'))).toBe(false)
+  })
+})
+
+describe('rankFeedLinks: whole-site feed first', () => {
+  it('prefers /feed/ over a category feed listed first (Jalopnik layout)', () => {
+    expect(
+      rankFeedLinks(['https://www.jalopnik.com/category/news/feed/', 'https://www.jalopnik.com/feed/'])
+    ).toEqual(['https://www.jalopnik.com/feed/', 'https://www.jalopnik.com/category/news/feed/'])
+  })
+
+  it('puts comments feeds last even when their path is short', () => {
+    expect(
+      rankFeedLinks(['https://ex.com/comments/', 'https://ex.com/blog/feed/'])
+    ).toEqual(['https://ex.com/blog/feed/', 'https://ex.com/comments/'])
+  })
+
+  it('keeps page order for equal paths', () => {
+    expect(rankFeedLinks(['https://a.com/rss', 'https://b.com/rss'])).toEqual([
+      'https://a.com/rss',
+      'https://b.com/rss',
+    ])
+  })
+
+  it('subscribes to the whole-site feed end to end', async () => {
+    routes['https://www.jalopnik.com/'] = () =>
+      htmlResponse(
+        html(
+          '<link rel="alternate" type="application/rss+xml" title="News" href="https://www.jalopnik.com/category/news/feed/">' +
+            '<link rel="alternate" type="application/rss+xml" title="RSS 2.0" href="https://www.jalopnik.com/feed/">' +
+            '<link rel="alternate" type="application/rss+xml" title="Comments" href="https://www.jalopnik.com/comments/feed/">'
+        )
+      )
+    routes['https://www.jalopnik.com/feed/'] = feedResponse
+    routes['https://www.jalopnik.com/category/news/feed/'] = feedResponse
+
+    const out = await resolveFeed('https://www.jalopnik.com', { discover: true })
+    expect(out.feedUrl).toBe('https://www.jalopnik.com/feed/')
+    expect(requested()).not.toContain('https://www.jalopnik.com/category/news/feed/')
   })
 })
 
