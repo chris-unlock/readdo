@@ -44,6 +44,10 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl
 
+  // API routes answer 401 themselves. Redirecting them would hand a JSON client
+  // the login page's HTML instead of an error it can show.
+  if (pathname.startsWith('/api/')) return supabaseResponse
+
   // Redirect unauthenticated users away from protected routes
   if (!user && pathname !== '/login' && !pathname.startsWith('/auth')) {
     const url = request.nextUrl.clone()
