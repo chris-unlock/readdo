@@ -144,6 +144,9 @@ export type Database = {
           created_at: string
           feed_url: string
           id: string
+          last_error: string | null
+          last_error_at: string | null
+          last_fetched_at: string | null
           site_url: string | null
           title: string
           user_id: string
@@ -152,6 +155,9 @@ export type Database = {
           created_at?: string
           feed_url: string
           id?: string
+          last_error?: string | null
+          last_error_at?: string | null
+          last_fetched_at?: string | null
           site_url?: string | null
           title: string
           user_id: string
@@ -160,6 +166,9 @@ export type Database = {
           created_at?: string
           feed_url?: string
           id?: string
+          last_error?: string | null
+          last_error_at?: string | null
+          last_fetched_at?: string | null
           site_url?: string | null
           title?: string
           user_id?: string
