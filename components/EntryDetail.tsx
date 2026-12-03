@@ -17,7 +17,7 @@ export function EntryDetail({
           href={originalLink}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center rounded-md bg-zinc-900 dark:bg-zinc-50 px-4 py-2 text-sm font-medium text-white dark:text-zinc-900 hover:bg-zinc-700 dark:hover:bg-zinc-200 transition-colors"
+          className="inline-flex items-center min-h-10 rounded-md bg-zinc-900 dark:bg-zinc-50 px-4 py-2 text-sm font-medium text-white dark:text-zinc-900 hover:bg-zinc-700 dark:hover:bg-zinc-200 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
         >
           Read at {sourceTitle} ↗
         </a>

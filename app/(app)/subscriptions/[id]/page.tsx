@@ -9,6 +9,23 @@ import { MarkAllReadButton } from '@/components/MarkAllReadButton'
 import { SortToggle } from '@/components/SortToggle'
 import { RefreshButton } from '@/components/RefreshButton'
 import { SourceFailure } from '@/components/FailingSourcesNotice'
+import type { Metadata } from 'next'
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}): Promise<Metadata> {
+  const { id } = await params
+  const supabase = await createClient()
+  // RLS limits this to the caller's own subscriptions.
+  const { data: sub } = await supabase
+    .from('subscriptions')
+    .select('title')
+    .eq('id', id)
+    .single()
+  return { title: sub?.title ? ` — Readdo` : 'Readdo' }
+}
 
 export default async function SubscriptionPage({
   params,
@@ -39,7 +56,7 @@ export default async function SubscriptionPage({
       <div>
         <Link
           href="/subscriptions"
-          className="text-sm text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-50"
+          className="inline-flex items-center min-h-10 rounded-sm text-sm text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
         >
           ← Subscriptions
         </Link>
@@ -51,7 +68,7 @@ export default async function SubscriptionPage({
             href={sub.site_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm text-zinc-400 dark:text-zinc-500 hover:underline break-all"
+            className="inline-flex items-center min-h-10 max-w-full rounded-sm text-sm text-zinc-400 dark:text-zinc-500 hover:underline break-all focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
           >
             {sub.site_url} ↗
           </a>

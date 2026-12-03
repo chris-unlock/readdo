@@ -51,14 +51,14 @@ export function SubscriptionList({
         return (
           <li
             key={sub.id}
-            className="flex items-center justify-between gap-4 px-4 py-3 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+            className="flex items-center justify-between gap-4 px-4 py-2 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
           >
             <div className="min-w-0 flex-1">
               <Link
                 href={`/subscriptions/${sub.id}`}
-                className="font-medium text-sm text-zinc-900 dark:text-zinc-50 hover:underline underline-offset-2 truncate block"
+                className="flex items-center min-h-10 rounded-sm font-medium text-sm text-zinc-900 dark:text-zinc-50 hover:underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
               >
-                {sub.title}
+                <span className="truncate">{sub.title}</span>
               </Link>
               <p className="text-xs text-zinc-400 dark:text-zinc-500 truncate mt-0.5">
                 {sub.feed_url}
@@ -76,7 +76,7 @@ export function SubscriptionList({
               <button
                 onClick={() => handleUnsubscribe(sub)}
                 disabled={isPending}
-                className="text-xs text-zinc-400 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50 transition-colors rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
+                className="inline-flex items-center min-h-10 text-xs text-zinc-400 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50 transition-colors rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
               >
                 Unsubscribe
               </button>

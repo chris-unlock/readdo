@@ -85,7 +85,7 @@ export function OpmlPanel() {
             accept=".opml,.xml,text/x-opml,text/xml,application/xml"
             aria-describedby={hintId}
             onChange={(e) => setHasFile(Boolean(e.target.files?.length))}
-            className="min-w-0 max-w-full flex-1 text-sm text-zinc-700 dark:text-zinc-300 file:mr-3 file:rounded-md file:border file:border-zinc-300 dark:file:border-zinc-700 file:bg-white dark:file:bg-zinc-800 file:px-3 file:py-1.5 file:text-sm file:text-zinc-900 dark:file:text-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 rounded-md"
+            className="min-w-0 max-w-full flex-1 min-h-10 text-sm text-zinc-700 dark:text-zinc-300 file:mr-3 file:rounded-md file:border file:border-zinc-300 dark:file:border-zinc-700 file:bg-white dark:file:bg-zinc-800 file:min-h-10 file:px-3 file:py-1.5 file:text-sm file:text-zinc-900 dark:file:text-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 rounded-md"
           />
           <button
             type="submit"
@@ -134,7 +134,7 @@ export function OpmlPanel() {
         <a
           href="/api/opml"
           download="readdo-subscriptions.opml"
-          className="text-sm text-zinc-900 dark:text-zinc-50 underline underline-offset-2 hover:text-zinc-600 dark:hover:text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 rounded-sm"
+          className="inline-flex items-center min-h-10 text-sm text-zinc-900 dark:text-zinc-50 underline underline-offset-2 hover:text-zinc-600 dark:hover:text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 rounded-sm"
         >
           Export subscriptions (OPML)
         </a>

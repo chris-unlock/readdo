@@ -5,6 +5,19 @@ import Link from 'next/link'
 import { MarkReadButton } from '@/components/MarkReadButton'
 import { EntryDetail } from '@/components/EntryDetail'
 import { NoteEditor } from '@/components/NoteEditor'
+import type { Metadata } from 'next'
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}): Promise<Metadata> {
+  const { id } = await params
+  const supabase = await createClient()
+  // RLS limits this to entries in the caller's own subscriptions.
+  const entry = await getEntry(supabase, id)
+  return { title: entry?.title ? ` — Readdo` : 'Readdo' }
+}
 
 export default async function EntryPage({
   params,
@@ -37,7 +50,7 @@ export default async function EntryPage({
       {/* Back link */}
       <Link
         href="/"
-        className="text-sm text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-50"
+        className="inline-flex items-center min-h-10 rounded-sm text-sm text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
       >
         ← Back to queue
       </Link>
@@ -58,7 +71,7 @@ export default async function EntryPage({
             href={entry.link}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 underline-offset-2 hover:underline"
+            className="inline-flex items-center min-h-10 rounded-sm text-sm text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
           >
             View original ↗
           </a>

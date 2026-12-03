@@ -11,7 +11,7 @@ type Status =
   | { kind: 'error'; message: string }
 
 const buttonBase =
-  'rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+  'min-h-10 rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100'
 const primaryButton = `${buttonBase} bg-zinc-900 text-white hover:bg-zinc-700 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200`
 const quietButton = `${buttonBase} text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-50`
 const dangerButton = `${buttonBase} text-zinc-600 hover:text-red-600 dark:text-zinc-400 dark:hover:text-red-400`
