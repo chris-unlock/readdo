@@ -205,7 +205,8 @@ export async function fetchUrl(
 
     if (!response.ok) {
       throw new Error(
-        `Feed server returned ${response.status} ${response.statusText}`
+        // HTTP/2 responses carry no status text, so don't leave a trailing space.
+        `Feed server returned ${response.status} ${response.statusText}`.trim()
       )
     }
 
