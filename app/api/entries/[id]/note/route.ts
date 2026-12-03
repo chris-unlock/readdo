@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
-import { deleteNote, getNote, NOTE_MAX_LENGTH, noteLength, upsertNote } from '@/lib/db'
+import { deleteNote, getNote, upsertNote } from '@/lib/db'
+import { NOTE_MAX_LENGTH, noteLength } from '@/lib/notes'
 import { NextResponse } from 'next/server'
 
 type Context = { params: Promise<{ id: string }> }

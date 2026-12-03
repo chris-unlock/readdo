@@ -1,9 +1,10 @@
 import { createClient } from '@/lib/supabase/server'
-import { getEntry } from '@/lib/db'
+import { getEntry, getNote } from '@/lib/db'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { MarkReadButton } from '@/components/MarkReadButton'
 import { EntryDetail } from '@/components/EntryDetail'
+import { NoteEditor } from '@/components/NoteEditor'
 
 export default async function EntryPage({
   params,
@@ -15,6 +16,16 @@ export default async function EntryPage({
   const entry = await getEntry(supabase, id)
 
   if (!entry) notFound()
+
+  // A notes problem (for example, a database that is still being updated) must
+  // never stop the reader from reading the entry itself.
+  let note: Awaited<ReturnType<typeof getNote>> = null
+  let notesUnavailable = false
+  try {
+    note = await getNote(supabase, entry.id)
+  } catch {
+    notesUnavailable = true
+  }
 
   const publishedDate = new Date(entry.published_at).toLocaleDateString(
     undefined,
@@ -61,6 +72,14 @@ export default async function EntryPage({
         originalLink={entry.link}
         sourceTitle={entry.subscription_title}
       />
+
+      {notesUnavailable ? (
+        <p className="mt-10 border-t border-zinc-200 pt-6 text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+          Notes are unavailable right now. You can keep reading, and your notes are not lost.
+        </p>
+      ) : (
+        <NoteEditor entryId={entry.id} initialBody={note?.body ?? null} />
+      )}
     </article>
   )
 }

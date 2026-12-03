@@ -6,6 +6,8 @@
 
 Tasks are ordered. Each ends with something a reader can do or a specific risk checked. Do not start a task until the previous task's check passes. Install dependencies only after `npm view <pkg> time --json` shows the chosen version is at least seven days old, and pin it exactly.
 
+**Testing scope (owner, 2026-12-01).** This is an MVP with a fixed deadline. Automated tests are limited to ownership, unsafe input, and data loss, which are done for notes after T2, T3 and the small T7 below. No component tests, no extra mutation rounds, no new test infrastructure. Everything else (editor behavior, read page, layout, keyboard, mobile) is checked by a short manual pass. Keep the deploy path light: `supabase db push` runs once, in T8.
+
 Run commands with Node 22.22.2 or newer (the owner's machine uses fnm; load it with `fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression`).
 
 ---
@@ -98,6 +100,8 @@ Run commands with Node 22.22.2 or newer (the owner's machine uses fnm; load it w
 
 **Goal:** A reader can write, preview, save, edit and delete a note from the entry page, and it is there after a reload.
 
+**Status:** Code done 2026-12-01 (`components/NoteEditor.tsx`, `lib/notes.ts`, entry page wiring); build, lint, type-check and the 111 automated tests pass. **Manual check below still to do** (needs `.env.local` pointing at the local stack: URL `http://127.0.0.1:54321`, not the Postgres port). If the notes query fails (for example the table is not in the database yet), the entry page shows "Notes are unavailable right now" and the entry stays readable. No component tests, per the testing-scope decision.
+
 **Steps:**
 1. Create `components/NoteEditor.tsx` as specified in `design.md`: Write/Preview tabs, Save, Delete, unsaved indicator, `aria-live` status, Ctrl/Cmd+Enter, leave-page warning.
 2. In `app/(app)/entries/[id]/page.tsx`, load the note with `getNote` and render `<NoteEditor entryId initialBody />` below the content.
@@ -148,14 +152,14 @@ Run commands with Node 22.22.2 or newer (the owner's machine uses fnm; load it w
 
 ## T7 · Database-level ownership test
 
-**Goal:** Prove that a second account cannot see or change the first account's data in the database itself, including the notes table. This closes the open item from spec 01 (A6 was verified by hand only).
+**Goal:** Prove that a second account cannot see or change the first account's note in the database itself. **Scope trimmed 2026-12-01:** one test file, covering the new notes table and the entry it hangs on. The three spec-01 tables were checked by hand (A6) and are not re-tested here. The test is skipped unless the local-stack variables are set, so it adds nothing to `npm test` or to deploys.
 
 **Steps:**
 1. Add `tests/db-ownership.test.ts`. It runs against the **local Docker stack only**. It is skipped unless `READDO_TEST_SUPABASE_URL`, `READDO_TEST_PUBLISHABLE_KEY` and `READDO_TEST_SERVICE_ROLE_KEY` are set, and it refuses to run unless the URL's host is `127.0.0.1` or `localhost`, so it can never create users in production. It never reads `.env.local`.
 2. The test uses the service-role client to create two throwaway users (emails like `readdo-test-<random>@example.invalid`, with passwords generated in the test), then signs each in with the publishable key through a separate client.
-3. As user A (service role): insert a subscription, an entry, a read state and a note.
-4. As user B (session client): `select` on each of the four tables returns no rows; `update` and `delete` on A's rows change nothing; `insert` of a note against A's entry is rejected; `insert` of a note with `user_id` set to A is rejected.
-5. Confirm A's rows are unchanged afterwards.
+3. As user A (service role): insert a subscription, an entry and a note.
+4. As user B (session client): `select` on `notes` returns no rows; `update` and `delete` on A's note change nothing; `insert` of a note against A's entry is rejected; `insert` of a note with `user_id` set to A is rejected.
+5. Confirm A's note is unchanged afterwards.
 6. In a `finally` block, delete both users (cascade removes their rows). Delete by user ID only, never by pattern.
 
 **How it runs:** `npm run db:start` (if the stack is not up), then set the three `READDO_TEST_*` variables for the test process from `supabase status -o env` (local development keys, not secrets, and not written to any file), then `npm test`. No owner action or production credential is needed.
@@ -178,7 +182,7 @@ Run commands with Node 22.22.2 or newer (the owner's machine uses fnm; load it w
    4. With the owner's go-ahead, run `supabase db push`.
    5. Confirm `supabase migration list` shows 0001 to 0003 on both sides, and that the reading loop still works on the hosted app (add a feed, mark an entry read) before testing notes.
 4. Walk N1–N7 from `requirements.md` in a fresh browser on the hosted app. Include a second device or a second browser for N2, and the second account for N5.
-5. Keyboard-only pass over the editor and the read page. 375 px mobile pass over the editor and read page.
+5. One quick pass: keyboard-only through the editor and read page, and a 375 px mobile view of both. No new automated tests.
 6. Close `docs/plans/2026-12-01_private-notes.md` and prepend a `WORKLOG.md` entry (Goal, Changes Made, Testing Done, Next Steps, Notes; add a Retro if something went wrong).
 
 **Acceptance (all on the hosted URL):**
