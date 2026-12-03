@@ -1,7 +1,19 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
-export async function middleware(request: NextRequest) {
+// Install metadata must load without a session: a redirect to /login breaks
+// "Add to home screen". The matcher below already skips these; this check
+// keeps them public if the matcher is ever widened.
+function isPublicAsset(pathname: string) {
+  return (
+    pathname === '/manifest.webmanifest' ||
+    /^\/(?:icon|apple-icon)(?:\/[^/]+)?$/.test(pathname)
+  )
+}
+
+export async function proxy(request: NextRequest) {
+  if (isPublicAsset(request.nextUrl.pathname)) return NextResponse.next()
+
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
@@ -55,7 +67,8 @@ export const config = {
      * Match all request paths except:
      * - _next/static, _next/image (Next.js internals)
      * - favicon.ico, public assets
+     * - manifest.webmanifest, generated icon and apple-icon routes
      */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|manifest\\.webmanifest$|icon(?:/[^/]+)?$|apple-icon(?:/[^/]+)?$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }
