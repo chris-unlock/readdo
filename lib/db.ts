@@ -2,6 +2,7 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from './supabase/types'
+import { DEFAULT_SORT, type SortOrder } from './sort'
 
 type Client = SupabaseClient<Database>
 
@@ -59,12 +60,15 @@ export type EntryWithReadState = Database['public']['Tables']['feed_entries']['R
 
 export async function getEntries(
   supabase: Client,
-  opts: { subscriptionId?: string; unreadOnly?: boolean } = {}
+  opts: { subscriptionId?: string; unreadOnly?: boolean; order?: SortOrder } = {}
 ): Promise<EntryWithReadState[]> {
   const {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) throw new Error('Not authenticated')
+
+  // REQ-Q-3: published_at, then id as a stable tie-break, reversed together.
+  const ascending = (opts.order ?? DEFAULT_SORT) === 'oldest'
 
   // Fetch entries with subscription title and read state in one query
   let query = supabase
@@ -74,11 +78,17 @@ export async function getEntries(
       subscriptions!inner ( title ),
       read_states ( entry_id )
     `)
-    .order('published_at', { ascending: true })
-    .order('entry_key', { ascending: true })
+    .order('published_at', { ascending })
+    .order('id', { ascending })
 
   if (opts.subscriptionId) {
     query = query.eq('subscription_id', opts.subscriptionId)
+  }
+  // Filter unread in the database (anti-join on read_states). Filtering after
+  // the fetch would hide unread entries once the library passes PostgREST's
+  // 1,000-row response cap.
+  if (opts.unreadOnly) {
+    query = query.is('read_states', null)
   }
 
   const { data, error } = await query
@@ -150,6 +160,72 @@ export async function upsertReadState(supabase: Client, entryId: string) {
     .upsert({ user_id: user.id, entry_id: entryId } as any)
 
   if (error) throw new Error(error.message)
+}
+
+export const MARK_ALL_READ_LIMIT = 500
+
+export type MarkAllReadTarget = { entryIds: string[] } | { subscriptionId: string }
+
+const ID_LOOKUP_CHUNK = 100 // keeps the `id=in.(…)` query string short
+const PAGE_SIZE = 1000 // PostgREST default max rows per request
+const INSERT_CHUNK = 500
+
+/**
+ * Marks the caller's own entries read (REQ-Q-1, REQ-Q-2). The read_states RLS
+ * policy only checks user_id, so entry ownership is enforced here: ids are
+ * first selected from feed_entries filtered to the caller, and only those get
+ * read states. Already-read entries are left untouched (their read_at stays).
+ * Returns the number of entries newly marked read.
+ */
+export async function markEntriesRead(
+  supabase: Client,
+  target: MarkAllReadTarget
+): Promise<number> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) throw new Error('Not authenticated')
+
+  const ownIds: string[] = []
+  if ('entryIds' in target) {
+    const requested = [...new Set(target.entryIds)]
+    for (let i = 0; i < requested.length; i += ID_LOOKUP_CHUNK) {
+      const { data, error } = await supabase
+        .from('feed_entries')
+        .select('id')
+        .eq('user_id', user.id)
+        .in('id', requested.slice(i, i + ID_LOOKUP_CHUNK))
+      if (error) throw new Error(error.message)
+      for (const row of data ?? []) ownIds.push(row.id)
+    }
+  } else {
+    for (let from = 0; ; from += PAGE_SIZE) {
+      const { data, error } = await supabase
+        .from('feed_entries')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('subscription_id', target.subscriptionId)
+        .order('id', { ascending: true })
+        .range(from, from + PAGE_SIZE - 1)
+      if (error) throw new Error(error.message)
+      for (const row of data ?? []) ownIds.push(row.id)
+      if (!data || data.length < PAGE_SIZE) break
+    }
+  }
+
+  let marked = 0
+  for (let i = 0; i < ownIds.length; i += INSERT_CHUNK) {
+    const rows = ownIds
+      .slice(i, i + INSERT_CHUNK)
+      .map((entryId) => ({ user_id: user.id, entry_id: entryId }))
+    const { data, error } = await supabase
+      .from('read_states')
+      .upsert(rows, { onConflict: 'user_id,entry_id', ignoreDuplicates: true })
+      .select('entry_id')
+    if (error) throw new Error(error.message)
+    marked += data?.length ?? 0
+  }
+  return marked
 }
 
 export async function deleteReadState(supabase: Client, entryId: string) {

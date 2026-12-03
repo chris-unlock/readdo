@@ -1,8 +1,14 @@
 import { createClient } from '@/lib/supabase/server'
+import { cookies } from 'next/headers'
 import { getEntries } from '@/lib/db'
+import { parseSort, SORT_COOKIE } from '@/lib/sort'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { EntryList } from '@/components/EntryList'
+import { MarkAllReadButton } from '@/components/MarkAllReadButton'
+import { SortToggle } from '@/components/SortToggle'
+import { RefreshButton } from '@/components/RefreshButton'
+import { SourceFailure } from '@/components/FailingSourcesNotice'
 
 export default async function SubscriptionPage({
   params,
@@ -20,10 +26,13 @@ export default async function SubscriptionPage({
 
   if (!sub) notFound()
 
+  const order = parseSort((await cookies()).get(SORT_COOKIE)?.value)
   const entries = await getEntries(supabase, {
     subscriptionId: id,
     unreadOnly: false,
+    order,
   })
+  const unreadCount = entries.filter((e) => !e.is_read).length
 
   return (
     <div className="space-y-6">
@@ -34,7 +43,7 @@ export default async function SubscriptionPage({
         >
           ← Subscriptions
         </Link>
-        <h1 className="mt-2 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+        <h1 className="mt-2 text-lg font-semibold text-zinc-900 dark:text-zinc-50 break-words">
           {sub.title}
         </h1>
         {sub.site_url && (
@@ -42,11 +51,24 @@ export default async function SubscriptionPage({
             href={sub.site_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm text-zinc-400 dark:text-zinc-500 hover:underline"
+            className="text-sm text-zinc-400 dark:text-zinc-500 hover:underline break-all"
           >
             {sub.site_url} ↗
           </a>
         )}
+        <SourceFailure lastError={sub.last_error} lastErrorAt={sub.last_error_at} />
+        <div className="mt-4 flex flex-wrap items-start justify-between gap-2">
+          {entries.length > 0 && <SortToggle order={order} />}
+          <div className="flex flex-wrap items-start justify-end gap-2">
+            <RefreshButton scope={{ subscriptionId: sub.id }} />
+            {/* Stays mounted at 0 unread so its status message survives the refresh. */}
+            {/* Sends the ids shown, so a refresh in another tab cannot widen what was confirmed. */}
+            <MarkAllReadButton
+              target={{ entryIds: entries.filter((e) => !e.is_read).map((e) => e.id) }}
+              count={unreadCount}
+            />
+          </div>
+        </div>
       </div>
 
       {entries.length === 0 ? (
