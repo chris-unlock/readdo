@@ -16,7 +16,7 @@ export async function generateMetadata({
   const supabase = await createClient()
   // RLS limits this to entries in the caller's own subscriptions.
   const entry = await getEntry(supabase, id)
-  return { title: entry?.title ? ` — Readdo` : 'Readdo' }
+  return { title: entry?.title ? `${entry.title} — Readdo` : 'Readdo' }
 }
 
 export default async function EntryPage({

@@ -19,7 +19,7 @@ export default async function ReadPage({
     : await getReadEntries(supabase)
 
   const filterClass = (active: boolean) =>
-    `rounded-full px-3 py-1 text-sm ${
+    `inline-flex items-center min-h-10 rounded-full px-3 py-1 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 ${
       active
         ? 'bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900'
         : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-50'

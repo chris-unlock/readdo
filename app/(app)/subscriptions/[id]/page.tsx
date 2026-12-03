@@ -24,7 +24,7 @@ export async function generateMetadata({
     .select('title')
     .eq('id', id)
     .single()
-  return { title: sub?.title ? ` — Readdo` : 'Readdo' }
+  return { title: sub?.title ? `${sub.title} — Readdo` : 'Readdo' }
 }
 
 export default async function SubscriptionPage({
