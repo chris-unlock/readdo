@@ -19,7 +19,7 @@ Everything from spec 01 stays as built. This spec adds one table, three route ha
 |---|---|---|
 | D1 | Unsubscribe asks for confirmation when the source has notes: "This also deletes N notes." No schema change. | Smallest change that stops silent loss. Keeping entries after unsubscribe needs an orphaned-source state; defer. |
 | D2 | Read list is ordered `read_at DESC, entry_key ASC`. The "With notes" list is ordered `updated_at DESC`. | Both are archives, not queues. Both have a deterministic tie-break. |
-| D3 | Plain `<textarea>`, explicit Save, Ctrl/Cmd+Enter saves, Write / Preview tabs, no autosave. | A visible save result keeps REQ-NOTE-3 honest. Autosave hides failures. |
+| D3 | Plain `<textarea>`, explicit Save, Ctrl/Cmd+Enter saves, no autosave. **Revised after the production walkthrough (owner, 2026-12-03):** no Write / Preview tabs. With no note, the editor is open ("Save note"). A saved note is shown formatted with "Edit" and "Delete"; editing shows "Save" and "Cancel". | A visible save result keeps REQ-NOTE-3 honest. Autosave hides failures. The tabs read as "new" and "preview" when the second view is really the saved note. |
 | D4 | `markdown-it` 15.0.3, exact pin, `html: false`. Details below. | Escapes raw HTML by construction, ships a CommonJS build, small. Chosen after the jsdom/Vercel failure to avoid ESM-only server dependencies. |
 | D5 | One `/read` page with an "All read" and a "With notes" filter, linked from the nav and from the caught-up state. | One route covers REQ-NOTE-14 to 16. |
 
