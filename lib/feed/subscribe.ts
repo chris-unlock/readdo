@@ -4,6 +4,7 @@ import type { Database } from '@/lib/supabase/types'
 import { insertEntries } from '@/lib/db'
 import { resolveFeed } from './discover'
 import { prepareFeed, type PreparedFeed } from './ingest'
+import { normalizeFeedUrl } from '@/lib/opml'
 
 type Client = SupabaseClient<Database>
 type SubRow = Database['public']['Tables']['subscriptions']['Row']
@@ -13,6 +14,17 @@ export type SubscribeOutcome =
   | { ok: false; status: 400 | 409 | 500; error: string }
 
 const ALREADY_SUBSCRIBED = 'You are already subscribed to this feed.'
+
+/**
+ * Compare against the caller's existing feed URLs in canonical form. Rows saved
+ * before normalisation may be stored as typed, so the unique index alone would
+ * miss them. RLS limits the select to the caller's rows.
+ */
+async function alreadySubscribed(supabase: Client, feedUrl: string): Promise<boolean> {
+  const { data, error } = await supabase.from('subscriptions').select('feed_url')
+  if (error) throw new Error(error.message)
+  return (data ?? []).some((s) => (normalizeFeedUrl(s.feed_url) ?? s.feed_url) === feedUrl)
+}
 
 /**
  * Subscribe the signed-in user to a feed: resolve and fetch it, parse it, then
@@ -31,7 +43,12 @@ export async function subscribeToFeed(
   let prepared: PreparedFeed
   try {
     const resolved = await resolveFeed(inputUrl, { discover: opts.discover ?? true })
-    feedUrl = resolved.feedUrl
+    // One canonical form for every path (form, discovery, OPML), so the same
+    // feed written two ways is still "already subscribed".
+    feedUrl = normalizeFeedUrl(resolved.feedUrl) ?? resolved.feedUrl
+    if (await alreadySubscribed(supabase, feedUrl)) {
+      return { ok: false, status: 409, error: ALREADY_SUBSCRIBED }
+    }
     prepared = prepareFeed(resolved.xml)
   } catch (err) {
     return {

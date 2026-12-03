@@ -134,28 +134,59 @@ function describeNetworkError(err: any): string {
   }
 }
 
-export async function fetchFeedXml(url: string): Promise<string> {
+export type FetchedResource = {
+  /** Response body decoded as UTF-8. */
+  body: string
+  /** The Content-Type header of the final response, or null if absent. */
+  contentType: string | null
+  /** The URL that produced the body, after following redirects. */
+  finalUrl: string
+}
+
+export type FetchOptions = {
+  /** Per-request time limit, capped at the default 10 s. */
+  timeoutMs?: number
+  /** Aborts the request early, e.g. when a caller's overall budget runs out. */
+  signal?: AbortSignal
+}
+
+/**
+ * Fetch a URL under the safe fetch policy: HTTP(S) only, every redirect hop
+ * checked against private/internal addresses before it is requested, at most
+ * MAX_REDIRECTS hops, a 5 MB body cap, and a time limit covering the body.
+ */
+export async function fetchUrl(
+  url: string,
+  opts: FetchOptions = {}
+): Promise<FetchedResource> {
+  const timeoutMs = Math.min(opts.timeoutMs ?? TIMEOUT_MS, TIMEOUT_MS)
   const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  const timeout = setTimeout(() => controller.abort(), timeoutMs)
+  const signal = opts.signal
+    ? AbortSignal.any([controller.signal, opts.signal])
+    : controller.signal
+  const timedOut = () =>
+    new Error(`Feed request timed out after ${Math.ceil(timeoutMs / 1000)}s`)
 
   try {
+    if (signal.aborted) throw timedOut()
+
     // Follow redirects by hand so every hop is validated before it is fetched
     let current = parseFeedUrl(url)
     let response: Response | null = null
 
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       await assertPublicHost(current.hostname)
+      if (signal.aborted) throw timedOut()
 
       try {
         response = await fetch(current, {
-          signal: controller.signal,
+          signal,
           headers: { 'User-Agent': 'Readdo/1.0 feed reader' },
           redirect: 'manual',
         })
       } catch (err: any) {
-        if (err?.name === 'AbortError') {
-          throw new Error(`Feed request timed out after ${TIMEOUT_MS / 1000}s`)
-        }
+        if (err?.name === 'AbortError' || signal.aborted) throw timedOut()
         throw new Error(describeNetworkError(err))
       }
 
@@ -190,9 +221,7 @@ export async function fetchFeedXml(url: string): Promise<string> {
       try {
         chunk = await reader.read()
       } catch (err: any) {
-        if (err?.name === 'AbortError') {
-          throw new Error(`Feed request timed out after ${TIMEOUT_MS / 1000}s`)
-        }
+        if (err?.name === 'AbortError' || signal.aborted) throw timedOut()
         throw new Error(describeNetworkError(err))
       }
       if (chunk.done) break
@@ -213,8 +242,18 @@ export async function fetchFeedXml(url: string): Promise<string> {
       offset += chunk.byteLength
     }
 
-    return new TextDecoder().decode(buffer)
+    return {
+      body: new TextDecoder().decode(buffer),
+      contentType: response.headers.get('content-type'),
+      finalUrl: current.toString(),
+    }
   } finally {
     clearTimeout(timeout)
   }
+}
+
+/** Fetch a feed document under the safe fetch policy and return its text. */
+export async function fetchFeedXml(url: string): Promise<string> {
+  const { body } = await fetchUrl(url)
+  return body
 }

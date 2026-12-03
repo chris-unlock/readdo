@@ -3,6 +3,9 @@ import { getSubscriptions } from '@/lib/db'
 import { subscribeToFeed } from '@/lib/feed/subscribe'
 import { NextResponse, type NextRequest } from 'next/server'
 
+// Website discovery can make several fetches (20 s budget in lib/feed/discover.ts).
+export const maxDuration = 30
+
 export async function GET() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()

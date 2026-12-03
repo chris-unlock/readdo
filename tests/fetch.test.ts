@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchFeedXml, FetchBlockedError, FetchSizeLimitError } from '@/lib/feed/fetch'
+import { fetchFeedXml, fetchUrl, FetchBlockedError, FetchSizeLimitError } from '@/lib/feed/fetch'
 
 // A public IP literal: skips DNS, so tests never touch the network.
 const PUBLIC_URL = 'http://93.184.216.34/feed'
@@ -89,5 +89,45 @@ describe('fetchFeedXml: limits and success', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('no', { status: 404 })))
 
     await expect(fetchFeedXml(PUBLIC_URL)).rejects.toThrow(/404/)
+  })
+})
+
+describe('fetchUrl: body, content type and final URL', () => {
+  it('reports the final URL after redirects and the content type', async () => {
+    const fetchSpy = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(null, { status: 301, headers: { location: '/blog/' } })
+      )
+      .mockResolvedValueOnce(
+        new Response('<html></html>', {
+          status: 200,
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+        })
+      )
+    vi.stubGlobal('fetch', fetchSpy)
+    await expect(fetchUrl(PUBLIC_URL)).resolves.toEqual({
+      body: '<html></html>',
+      contentType: 'text/html; charset=utf-8',
+      finalUrl: 'http://93.184.216.34/blog/',
+    })
+  })
+
+  it('validates redirect hops like fetchFeedXml', async () => {
+    const fetchSpy = vi.fn().mockResolvedValue(
+      new Response(null, { status: 302, headers: { location: 'http://[::1]/' } })
+    )
+    vi.stubGlobal('fetch', fetchSpy)
+    await expect(fetchUrl(PUBLIC_URL)).rejects.toBeInstanceOf(FetchBlockedError)
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops when the caller signal is already aborted', async () => {
+    const fetchSpy = vi.fn()
+    vi.stubGlobal('fetch', fetchSpy)
+    await expect(
+      fetchUrl(PUBLIC_URL, { signal: AbortSignal.abort() })
+    ).rejects.toThrow(/timed out/)
+    expect(fetchSpy).not.toHaveBeenCalled()
   })
 })
