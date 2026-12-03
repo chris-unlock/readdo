@@ -34,3 +34,6 @@ supabase/.temp/
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Playwright MCP page snapshots (may show account details)
+.playwright-mcp/
