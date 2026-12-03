@@ -81,7 +81,7 @@ Kiro did the product engineering: it turned a product brief into specs, chose th
 - Set temporary environment variables on the child process, never in a shared shell. One leaked test URL broke the owner's dev server.
 - Close to a deadline, stop and check with the owner after the first unexpected failure in local infrastructure.
 
-**Hooks.** _Placeholder: describe any Kiro hooks in `.kiro/hooks/` and the recurring check each performs, or remove this paragraph. None are committed yet._
+**Hooks.** A guard hook runs before every agent tool call and blocks editing generated database types, touching `.env.local`, resetting the local database, or pushing to production without a dry run. On its first run it blocked one of the agent's own commands. A second hook runs the tests related to any feed or API file the agent saves, and a third restates the migration rules when a migration is saved. Steering files load by file pattern (fetch safety for feed code, accessibility rules for UI code), and a read-only reviewer agent checks diffs for ownership, fetch safety and data loss.
 
 ## Challenges we ran into
 
@@ -162,4 +162,3 @@ Record the hosted app at www.readdo.app. Use only original Readdo screens, the d
 - Choose the two demo feeds the project has permission to show, plus one unavailable feed for the failure demo.
 - Confirm who ran which sessions, so the "How we used Kiro" section is exact. The records say spec 01 code came from a Kiro CLI build and the PRD and context drafts came from a separate Codex planning session.
 - Move or delete each "Pending spec 03" block after the T8 walkthrough, and update test counts from the final worklog entry.
-- Fill in or remove the Hooks placeholder.

@@ -1,0 +1,19 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "guard-writes",
+      "description": "Blocks agent edits to generated types and credential files.",
+      "trigger": "PreToolUse",
+      "matcher": "write",
+      "action": { "type": "command", "command": "node scripts/kiro-hooks/guard.mjs" }
+    },
+    {
+      "name": "guard-shell",
+      "description": "Blocks supabase db reset, db push without --dry-run, and .env.local access.",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "action": { "type": "command", "command": "node scripts/kiro-hooks/guard.mjs" }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "migration-saved-reminder",
+      "description": "When the agent saves a migration, restates the database rules before anything is applied.",
+      "trigger": "PostFileSave",
+      "matcher": "supabase[\\\\/]migrations[\\\\/][^\\\\/]+\\.sql$",
+      "action": {
+        "type": "agent",
+        "prompt": "A file in supabase/migrations was saved. Follow .kiro/steering/database.md. Before applying it, check it is complete: RLS enabled on new tables, a policy for each command the app uses (ownership is user_id = auth.uid()), explicit grants (authenticated: only the row privileges the app needs; service_role: all; anon: nothing unless the app reads without a session), and a deliberate decision on any cascading delete of user content. Then run `npm run db:migrate` and `npm run db:types`. If this migration has already been applied to the hosted project, do not edit it: revert the edit and add a new numbered file. Ask before any `supabase db reset`."
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "related-vitest",
+      "description": "After the agent saves a feed or API file, runs the tests that import it and reports failures.",
+      "trigger": "PostFileSave",
+      "matcher": "(lib[\\\\/]feed|app[\\\\/]api)[\\\\/].*\\.tsx?$",
+      "timeout": 120,
+      "action": {
+        "type": "command",
+        "command": "node scripts/kiro-hooks/run-related-tests.mjs \"{{filePath}}\""
+      }
+    }
+  ]
+}

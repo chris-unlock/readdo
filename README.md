@@ -138,7 +138,12 @@ Readdo was built with Kiro, and the `.kiro/` directory is committed at the repos
   - `readdo.md` sets the working rules. Read the PRD and product context first. Keep a dated plan and a worklog entry per piece of work. Pin new dependencies to an exact version at least seven days old. Spend automated tests on ownership, unsafe fetching and duplicate entries, and do a manual pass for reading comfort, keyboard and mobile. Ask before destructive or external actions.
   - `database.md` covers schema work. Changes go through Supabase CLI migrations on a local Docker stack, never SQL pasted into the dashboard. Every new table gets RLS and explicit grants in the same migration. `supabase db reset` needs permission. Production changes go through `supabase db push` only after the dry run has been read and the owner agrees, and always before the deploy that depends on them.
 - **Plans and worklog.** `docs/plans/` holds one dated plan per spec, with decisions, risks and a closing status. `WORKLOG.md` records goal, changes, testing and next steps per session, plus a retro when something went wrong.
-- **Hooks.** _Placeholder: describe any Kiro hooks added under `.kiro/hooks/` and what each checks. None are committed yet._
+- **Hooks** (`.kiro/hooks/`).
+  - `guard.json` runs before every agent tool call. It blocks edits to the generated `lib/supabase/types.ts`, access to `.env.local`, resetting the local database, and production pushes without `--dry-run` (`scripts/kiro-hooks/guard.mjs`, tested in `tests/kiro-guard.test.ts`). On its first run it blocked one of the agent's own commands.
+  - `related-tests.json` runs the vitest files that import a feed or API file after the agent saves it.
+  - `migration-saved.json` restates the RLS, grants and never-edit-an-applied-migration rules when the agent saves a migration.
+- **File-matched and manual steering.** `feed-fetching.md` loads for fetch, OPML and refresh code; `ui-accessibility.md` loads for components and pages; `pre-submission.md` is a manual `/pre-submission` checklist.
+- **Reviewer agent.** `.kiro/agents/readdo-reviewer.md` is a read-only reviewer that cannot write files. A review of the spec 03 diff found issues that were fixed before deploy (`docs/reviews/`).
 
 ## License
 
