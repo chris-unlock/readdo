@@ -18,7 +18,13 @@ function plainTextPreview(html: string | null, length = 160): string {
   return stripped.slice(0, length).replace(/\s+\S*$/, '') + '…'
 }
 
-export function EntryCard({ entry }: { entry: EntryWithReadState }) {
+export function EntryCard({
+  entry,
+  hasNote = false,
+}: {
+  entry: EntryWithReadState
+  hasNote?: boolean
+}) {
   const preview = plainTextPreview(entry.content_readable)
 
   return (
@@ -36,6 +42,11 @@ export function EntryCard({ entry }: { entry: EntryWithReadState }) {
             {entry.author ? ` · ${entry.author}` : ''}
             {' · '}
             {formatDate(entry.published_at)}
+            {hasNote && (
+              <span className="ml-2 rounded border border-zinc-300 px-1.5 py-0.5 text-[11px] text-zinc-600 dark:border-zinc-600 dark:text-zinc-300">
+                Note
+              </span>
+            )}
           </p>
           {preview && (
             <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">

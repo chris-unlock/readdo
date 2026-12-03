@@ -13,6 +13,12 @@ export function NavBar({ userEmail }: { userEmail: string }) {
             Readdo
           </Link>
           <Link
+            href="/read"
+            className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50"
+          >
+            Read
+          </Link>
+          <Link
             href="/subscriptions"
             className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50"
           >

@@ -226,3 +226,78 @@ export async function deleteNote(supabase: Client, entryId: string) {
 
   if (error) throw new Error(error.message)
 }
+
+// ─── Read list and notes list ────────────────────────────────────────────────
+
+export type ListedEntry = EntryWithReadState & {
+  has_note: boolean
+  /** When the entry was marked read (read list) or the note last changed (notes list). */
+  sort_at: string
+}
+
+type JoinedEntryRow = Database['public']['Tables']['feed_entries']['Row'] & {
+  subscriptions?: { title?: string } | null
+  read_states?: unknown[] | null
+  notes?: unknown[] | null
+}
+
+function toListedEntry(row: JoinedEntryRow, sortAt: string): ListedEntry {
+  const { subscriptions, read_states, notes, ...entry } = row
+  return {
+    ...entry,
+    subscription_title: subscriptions?.title ?? '',
+    is_read: Array.isArray(read_states) && read_states.length > 0,
+    has_note: Array.isArray(notes) && notes.length > 0,
+    sort_at: sortAt,
+  }
+}
+
+/** Newest first by the given time, then by entry key so the order is deterministic. */
+function newestFirst(a: ListedEntry, b: ListedEntry): number {
+  if (a.sort_at !== b.sort_at) return a.sort_at < b.sort_at ? 1 : -1
+  return a.entry_key < b.entry_key ? -1 : a.entry_key > b.entry_key ? 1 : 0
+}
+
+/** Entries the user has read, most recently read first. */
+export async function getReadEntries(supabase: Client): Promise<ListedEntry[]> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) throw new Error('Not authenticated')
+
+  const { data, error } = await supabase
+    .from('read_states')
+    .select(
+      `read_at,
+       feed_entries!inner ( *, subscriptions!inner ( title ), notes ( entry_id ) )`
+    )
+    .eq('user_id', user.id)
+
+  if (error) throw new Error(error.message)
+
+  return (data ?? [])
+    .map((row: any) => toListedEntry({ ...row.feed_entries, read_states: [1] }, row.read_at))
+    .sort(newestFirst)
+}
+
+/** Entries that have a note (read or unread), most recently edited note first. */
+export async function getEntriesWithNotes(supabase: Client): Promise<ListedEntry[]> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) throw new Error('Not authenticated')
+
+  const { data, error } = await supabase
+    .from('notes')
+    .select(
+      `updated_at,
+       feed_entries!inner ( *, subscriptions!inner ( title ), read_states ( entry_id ) )`
+    )
+    .eq('user_id', user.id)
+
+  if (error) throw new Error(error.message)
+
+  return (data ?? [])
+    .map((row: any) => toListedEntry({ ...row.feed_entries, notes: [1] }, row.updated_at))
+    .sort(newestFirst)
+}

@@ -122,6 +122,8 @@ Run commands with Node 22.22.2 or newer (the owner's machine uses fnm; load it w
 
 **Goal:** With the queue at zero, a reader can get back to read entries and their notes.
 
+**Status:** Code done 2026-12-01: `/read` page ("All read" newest-read first, "With notes" newest-edited first, deterministic tie-break on entry key), `getReadEntries` and `getEntriesWithNotes` in `lib/db.ts`, a "Note" label on cards, a "Read" nav link and a quiet "Read entries →" link on the caught-up page. Both queries were validated against the local database's real relationships. Build, lint, type-check and 111 tests pass. The manual check below is still to do. No new automated tests, per the testing-scope decision.
+
 **Steps:**
 1. Create `app/(app)/read/page.tsx`: "All read" (default) and "With notes" (`?filter=notes`) links; list with `EntryCard`; "Nothing here yet." when empty.
 2. Add the optional `hasNote` label to `components/EntryCard.tsx`.
