@@ -38,7 +38,7 @@ Exactly what the spec says. No sharing, no publishing, no export, no search.
 | Note rendering becomes an XSS path | Render Markdown without raw HTML; test script, `onerror` and `javascript:` inputs |
 | Unsubscribe silently deletes notes | Decision D1; confirm dialog at minimum |
 | Ownership gap on a new table | RLS plus route-level check plus a two-user DB test |
-| New dependency fails only on Vercel (as jsdom did) | Prefer a renderer with no ESM-only or native dependencies; deploy a preview and exercise the route before relying on the local build |
+| New dependency fails only on Vercel (as jsdom did) | No Supabase testing on preview branches (owner decision), so the renderer is loaded lazily by the Preview tab only; a Vercel failure disables the preview, not the page. Confirmed in the T8 production walkthrough |
 | Time: submission is December 4, 2:00 PM Pacific | Notes before OPML/discovery per owner priority; keep UI minimal |
 
 ## Status

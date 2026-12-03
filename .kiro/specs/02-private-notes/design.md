@@ -154,7 +154,7 @@ md.validateLink = (url) => /^(https?:|mailto:)/i.test(url.trim())
 - The output is rendered with `dangerouslySetInnerHTML` inside the same `prose` container the reading view uses. Output is safe by construction, and the tests in T3 try the known bad inputs.
 - `sanitize-html` is deliberately not run on notes. It pulls `postcss` into the browser bundle for little gain here.
 
-**Dependency check.** `markdown-it` 15.0.3 was published 2026-10-16, which is more than seven days ago. The package exposes both `import` and `require` entries (`dist/markdown-it.cjs.js`). Its dependency `entities` is ESM-only, so deployment must be verified on a Vercel preview before this is trusted (see T3 and the risk in the plan). If it fails there, the fallback is `marked` with the same options, or a small hand-written subset.
+**Dependency check.** `markdown-it` 15.0.3 was published 2026-10-16, which is more than seven days ago. The package exposes both `import` and `require` entries (`dist/markdown-it.cjs.js`). Its dependency `entities` is ESM-only, so a Vercel-only failure is possible. Preview branches are not used for Supabase testing (owner decision), so the editor loads the renderer lazily: a dynamic `import()` the first time the Preview tab opens, never during server rendering. A failure on Vercel then disables only the Preview tab, and the T8 walkthrough confirms it in production. If it fails there, the fallback is `marked` with the same options, or a small hand-written subset.
 
 ---
 

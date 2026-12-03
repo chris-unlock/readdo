@@ -92,7 +92,7 @@ Run commands with Node 22.22.2 or newer (the owner's machine uses fnm; load it w
 - `[ok](https://example.com)` produces an `<a>` with `rel` containing `noopener` and `noreferrer`.
 - Headings, lists, bold, italic, code blocks and blockquotes render.
 
-**Check (manual):** the Vercel preview build is green.
+**Check (manual):** the Vercel preview build is green. **Revised 2026-12-01 (owner):** no Supabase testing on preview branches, so previews only need to build and carry no Supabase variables. The renderer's first real run on Vercel is therefore production, so its risk is contained in code: `NoteEditor` loads the renderer with a dynamic `import()` the first time the Preview tab opens, never on the server. If it fails to load on Vercel, only the Preview tab shows "not available"; the entry page, reading and note editing are unaffected. The T8 walkthrough (N1, Preview tab) is the confirmation.
 
 ---
 

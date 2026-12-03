@@ -1,7 +1,8 @@
 'use client'
 import { useEffect, useId, useMemo, useState } from 'react'
-import { renderMarkdown } from '@/lib/markdown'
 import { NOTE_MAX_LENGTH, noteLength } from '@/lib/notes'
+
+type Renderer = (source: string) => string
 
 type Status =
   | { kind: 'idle' }
@@ -33,10 +34,28 @@ export function NoteEditor({
   const hasSavedNote = savedBody !== ''
   const working = status.kind === 'working'
 
-  const previewHtml = useMemo(
-    () => (tab === 'preview' ? renderMarkdown(body) : ''),
-    [tab, body]
-  )
+  // The Markdown renderer is loaded the first time the Preview tab opens, never
+  // on the server. If it ever fails to load, only the preview is affected:
+  // reading the entry and writing the note keep working.
+  const [render, setRender] = useState<Renderer | null>(null)
+  const [previewFailed, setPreviewFailed] = useState(false)
+
+  useEffect(() => {
+    if (tab !== 'preview' || render) return
+    let cancelled = false
+    import('@/lib/markdown')
+      .then((m) => {
+        if (!cancelled) setRender(() => m.renderMarkdown)
+      })
+      .catch(() => {
+        if (!cancelled) setPreviewFailed(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [tab, render])
+
+  const previewHtml = useMemo(() => (render ? render(body) : ''), [render, body])
 
   // Warn before leaving the page with text that has not been saved.
   useEffect(() => {
@@ -194,15 +213,21 @@ export function NoteEditor({
           aria-label="Note preview"
           className="min-h-24 rounded-md border border-zinc-200 px-4 py-3 dark:border-zinc-800"
         >
-          {body.trim() ? (
+          {previewFailed ? (
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">
+              The preview is not available right now. Your note is safe. Switch to Write to edit it.
+            </p>
+          ) : !body.trim() ? (
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">Nothing to preview yet.</p>
+          ) : !render ? (
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">Loading preview…</p>
+          ) : (
             <div
               className="prose prose-zinc max-w-none dark:prose-invert prose-a:text-zinc-700 dark:prose-a:text-zinc-300"
               // Safe by construction: lib/markdown.ts escapes HTML, disables images
               // and allows only http, https and mailto links.
               dangerouslySetInnerHTML={{ __html: previewHtml }}
             />
-          ) : (
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">Nothing to preview yet.</p>
           )}
         </div>
       )}
