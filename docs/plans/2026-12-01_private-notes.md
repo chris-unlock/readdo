@@ -43,4 +43,12 @@ Exactly what the spec says. No sharing, no publishing, no export, no search.
 
 ## Status
 
-Open. Requirements approved (defaults for D1–D5). Design and tasks (T1–T8) drafted in the spec; ready to start T1 on the owner's go-ahead.
+**Closed 2026-12-03.** Spec 02 is live on www.readdo.app (commit `63c61b8`). Migrations 0002–0004 applied to the cloud project with `supabase db push`; `schema_version()` reports 0004 in production.
+
+Verification:
+- Automated: notes API (20 tests), Markdown renderer (46), local database ownership test (7, run against the Docker stack, skipped by default). 111 tests in the default suite.
+- Production: owner used the note flow on the hosted app and confirmed it works. N1–N7 were not each confirmed individually on the hosted app; ownership (N5) and unsafe content (N4) rest on the automated tests.
+
+Changes after the walkthrough: the editor's Write / Preview tabs were replaced with a saved-note view (Edit, Delete) and an editor (Save, Cancel).
+
+Not finished: local sign-in. `supabase/config.toml` now allows `localhost:3000` redirects and disables local analytics, but the local stack restart was interrupted and is unconfirmed. Low priority; production is the test environment for the deadline.

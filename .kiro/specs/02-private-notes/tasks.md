@@ -1,7 +1,7 @@
 # Private Markdown Notes — Tasks
 
 **Spec:** 02-private-notes  
-**Status:** Ready to execute after design review  
+**Status:** Complete (2026-12-03). Live on www.readdo.app.  
 **Plan:** `docs/plans/2026-12-01_private-notes.md`
 
 Tasks are ordered. Each ends with something a reader can do or a specific risk checked. Do not start a task until the previous task's check passes. Install dependencies only after `npm view <pkg> time --json` shows the chosen version is at least seven days old, and pin it exactly.
@@ -177,6 +177,8 @@ Run commands with Node 22.22.2 or newer (the owner's machine uses fnm; load it w
 ## T8 · Deploy, walkthrough and close
 
 **Goal:** The PRD §9 "first addition to that loop" checkpoint passes on www.readdo.app.
+
+**Status:** Done 2026-12-03. Migrations pushed with the CLI, production gate passed, `main` deployed (`63c61b8`). Owner confirmed the note flow works in production. N1–N7 were not each confirmed individually on the hosted app; see the closed plan.
 
 **Steps:**
 1. Run `npm test`, `npm run lint`, `npx tsc --noEmit`, `npm run build`, `npm audit --omit=dev`.

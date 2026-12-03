@@ -1,5 +1,32 @@
 # Readdo worklog
 
+## 2026-12-03 · Spec 02: private Markdown notes, live
+
+**Goal.** PRD §9 "first addition to that loop": private Markdown notes that survive read/unread and other devices, a way back to read entries, and ownership enforced at the database.
+
+**Changes Made.**
+- Database workflow moved to the Supabase CLI and local Docker stack (`.kiro/steering/database.md`). Migrations: `0002_api_grants` (explicit grants; new projects no longer auto-grant), `0003_notes` (table, RLS, insert policy tied to the caller's own entries), `0004_schema_version`. Applied to production with `supabase db push`.
+- Migration gate: Vercel production builds fail if the cloud database is behind the repo (`scripts/check-migrations.mjs`).
+- Notes API `/api/entries/[id]/note` (GET/PUT/DELETE; 404 for entries that are not yours; body stored exactly as typed; 20,000-character limit counted like Postgres).
+- Safe renderer `lib/markdown.ts` (`markdown-it` 15.0.3: no raw HTML, no images, http/https/mailto links only), loaded lazily in the browser.
+- Note editor on the entry page (saved view with Edit/Delete; editor with Save/Cancel), `/read` page (all read, with notes), nav and caught-up links, unsubscribe warning when a source has notes.
+- Removed the unused service-role key from `.env.example`.
+
+**Testing Done.** 111 tests in the default suite (notes API, renderer with 36 hostile inputs, migration gate). Local database ownership test, 7 tests, passed against the Docker stack. Mutation checks confirmed the ownership and renderer tests fail when the protections are removed. Production: migration gate passed against the cloud database; owner confirmed the note flow on www.readdo.app.
+
+**Next Steps.**
+- Remaining P0 from PRD §9: website feed discovery, OPML import/export, keyboard and mobile pass, then submission rehearsal (video, Devpost write-up, README).
+- Optional: confirm local sign-in after the `config.toml` change (`supabase start`, restart `npm run dev`).
+
+**Notes.** No Supabase testing on preview branches (owner decision); previews only build. Production is the integration environment. The `supabase link` step writes cloud service versions into `supabase/.temp`, which break `supabase start`; delete the `*-version` files there if that happens.
+
+**Retro.**
+1. A test variable leaked into a shared terminal (`NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:1`) and broke the owner's dev server. Set temporary variables on a child process only, never in the shared shell.
+2. Local-stack work cost more time than it saved this close to the deadline: a "one-line" config change needed a restart that hit two unrelated failures. Stop and check with the owner after the first unexpected failure.
+3. Testing scope was trimmed mid-spec at the owner's request. Default to ownership, unsafe input and data loss only.
+
+---
+
 ## 2026-12-01 · Signed-in reading loop: build, deploy to www.readdo.app, harden
 
 **Goal.** Deliver the PRD §9 first hosted checkpoint (spec 01, T1–T6): sign in, add feeds, read, mark done, restore state on a second device.
