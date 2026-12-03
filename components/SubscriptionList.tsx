@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTransition } from 'react'
 import type { Database } from '@/lib/supabase/types'
+import { SourceFailure } from './FailingSourcesNotice'
 
 type Subscription = Database['public']['Tables']['subscriptions']['Row']
 
@@ -62,6 +63,9 @@ export function SubscriptionList({
               <p className="text-xs text-zinc-400 dark:text-zinc-500 truncate mt-0.5">
                 {sub.feed_url}
               </p>
+              <div className="mt-0.5">
+                <SourceFailure lastError={sub.last_error} lastErrorAt={sub.last_error_at} />
+              </div>
             </div>
             <div className="flex items-center gap-3 shrink-0">
               {unread > 0 && (
@@ -72,7 +76,7 @@ export function SubscriptionList({
               <button
                 onClick={() => handleUnsubscribe(sub)}
                 disabled={isPending}
-                className="text-xs text-zinc-400 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50 transition-colors"
+                className="text-xs text-zinc-400 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50 transition-colors rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
               >
                 Unsubscribe
               </button>

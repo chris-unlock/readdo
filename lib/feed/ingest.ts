@@ -25,7 +25,7 @@ const MAX_ENTRIES = 10
  * Parse feed XML into the newest MAX_ENTRIES rows. Throws on malformed XML,
  * so callers can parse before writing anything to the database.
  */
-export function prepareFeed(xml: string): PreparedFeed {
+export function prepareFeed(xml: string, opts: { skipKeys?: Set<string> } = {}): PreparedFeed {
   const { meta, entries } = parseFeed(xml)
 
   // Newest first, keep 10. Display order is applied at query time.
@@ -34,8 +34,9 @@ export function prepareFeed(xml: string): PreparedFeed {
     .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
     .slice(0, MAX_ENTRIES)
 
-  // Readability runs once per entry, not once per toRows() call.
-  const base = sorted.map((entry) => ({
+  // Readability runs once per entry, not once per toRows() call, and not at all
+  // for entries already stored (refresh would discard them anyway).
+  const base = sorted.filter((entry) => !opts.skipKeys?.has(entry.entryKey)).map((entry) => ({
     entry_key: entry.entryKey,
     title: entry.title,
     link: entry.link,
@@ -57,10 +58,11 @@ export function prepareFeed(xml: string): PreparedFeed {
 export async function ingestFeed(
   feedUrl: string,
   userId: string,
-  subscriptionId: string
+  subscriptionId: string,
+  opts: { skipKeys?: Set<string> } = {}
 ): Promise<IngestedFeed> {
   const xml = await fetchFeedXml(feedUrl)
-  const prepared = prepareFeed(xml)
+  const prepared = prepareFeed(xml, opts)
   return {
     title: prepared.title,
     siteUrl: prepared.siteUrl,

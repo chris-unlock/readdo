@@ -2,6 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import { getSubscriptions, getEntries, getNoteCountsBySubscription } from '@/lib/db'
 import { AddFeedForm } from '@/components/AddFeedForm'
 import { SubscriptionList } from '@/components/SubscriptionList'
+import { RefreshButton } from '@/components/RefreshButton'
+import { OpmlPanel } from '@/components/OpmlPanel'
 
 export const metadata = { title: 'Subscriptions — Readdo' }
 
@@ -32,9 +34,12 @@ export default async function SubscriptionsPage() {
 
       {subscriptions.length > 0 && (
         <div>
-          <h2 className="text-base font-medium text-zinc-900 dark:text-zinc-50 mb-3">
-            Your subscriptions
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <h2 className="text-base font-medium text-zinc-900 dark:text-zinc-50">
+              Your subscriptions
+            </h2>
+            <RefreshButton scope="all" />
+          </div>
           <SubscriptionList
             subscriptions={subscriptions}
             unreadCounts={unreadCounts}
@@ -42,6 +47,8 @@ export default async function SubscriptionsPage() {
           />
         </div>
       )}
+
+      <OpmlPanel />
     </div>
   )
 }
