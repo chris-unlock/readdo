@@ -134,6 +134,113 @@ export async function getEntry(
   } as EntryWithReadState
 }
 
+// ─── Next / previous entry (REQ-KB-2, REQ-NEXT-1) ────────────────────────────
+
+/** The queue (unread only) or one source (read and unread), as the reader sees them. */
+export type OrderedList = { kind: 'queue' } | { kind: 'source'; subscriptionId: string }
+
+export type AdjacentEntryIds = { previousId: string | null; nextId: string | null }
+
+/**
+ * Finds the entries either side of `entryId` in a list shown in `order`
+ * (published_at, then id, as in getEntries). Only the caller's own entries are
+ * considered, the starting entry included: another user's entry id returns no
+ * neighbours. Keyset queries, so this stays cheap for long lists.
+ */
+export async function getAdjacentEntryIds(
+  supabase: Client,
+  entryId: string,
+  opts: { list: OrderedList; order?: SortOrder }
+): Promise<AdjacentEntryIds> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) throw new Error('Not authenticated')
+
+  const { data: current, error } = await supabase
+    .from('feed_entries')
+    .select('id, published_at, subscription_id')
+    .eq('user_id', user.id)
+    .eq('id', entryId)
+    .maybeSingle()
+  if (error) throw new Error(error.message)
+  if (!current) return { previousId: null, nextId: null }
+  if (opts.list.kind === 'source' && current.subscription_id !== opts.list.subscriptionId) {
+    return { previousId: null, nextId: null }
+  }
+
+  const newestFirst = (opts.order ?? DEFAULT_SORT) === 'newest'
+  // "Later in the list" is older when newest first, newer when oldest first.
+  const [nextId, previousId] = await Promise.all([
+    neighbourId(supabase, user.id, current, opts.list, newestFirst ? 'before' : 'after'),
+    neighbourId(supabase, user.id, current, opts.list, newestFirst ? 'after' : 'before'),
+  ])
+  return { previousId, nextId }
+}
+
+/** The next unread entry after `entryId` in the queue's order, or null when none is left. */
+export async function getNextUnreadEntryId(
+  supabase: Client,
+  entryId: string,
+  order?: SortOrder
+): Promise<string | null> {
+  const { nextId } = await getAdjacentEntryIds(supabase, entryId, {
+    list: { kind: 'queue' },
+    order,
+  })
+  return nextId
+}
+
+/** Neighbours by position in a list that is already loaded (Read page lists). */
+export function adjacentInList(ids: string[], entryId: string): AdjacentEntryIds {
+  const i = ids.indexOf(entryId)
+  if (i < 0) return { previousId: null, nextId: null }
+  return { previousId: ids[i - 1] ?? null, nextId: ids[i + 1] ?? null }
+}
+
+/** The closest entry strictly before or after `current` by (published_at, id). */
+async function neighbourId(
+  supabase: Client,
+  userId: string,
+  current: { id: string; published_at: string; subscription_id: string },
+  list: OrderedList,
+  side: 'before' | 'after'
+): Promise<string | null> {
+  const op = side === 'before' ? 'lt' : 'gt'
+  const ascending = side === 'after'
+  // Values are quoted: timestamps contain ':' and '+', reserved in or() syntax.
+  // Both come from the row just read from the database, not from the URL.
+  const at = `"${current.published_at}"`
+  const id = `"${current.id}"`
+  const beyond = `published_at.${op}.${at},and(published_at.eq.${at},id.${op}.${id})`
+
+  // Two literal select strings (not a ternary) so the Supabase type parser can
+  // read each one.
+  const { data, error } =
+    list.kind === 'queue'
+      ? await supabase
+          .from('feed_entries')
+          .select('id, read_states ( entry_id )')
+          .eq('user_id', userId)
+          // Same database anti-join as getEntries' unread filter.
+          .is('read_states', null)
+          .or(beyond)
+          .order('published_at', { ascending })
+          .order('id', { ascending })
+          .limit(1)
+      : await supabase
+          .from('feed_entries')
+          .select('id')
+          .eq('user_id', userId)
+          .eq('subscription_id', list.subscriptionId)
+          .or(beyond)
+          .order('published_at', { ascending })
+          .order('id', { ascending })
+          .limit(1)
+  if (error) throw new Error(error.message)
+  return data?.[0]?.id ?? null
+}
+
 export async function insertEntries(
   supabase: Client,
   entries: Database['public']['Tables']['feed_entries']['Insert'][]
