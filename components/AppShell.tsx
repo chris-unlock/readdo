@@ -40,7 +40,8 @@ export function AppShell({
     <div className="flex min-h-screen flex-col bg-paper text-ink">
       <header className="border-t-4 border-b border-t-link border-b-rule bg-chrome">
         <div className="flex h-12 items-center justify-between gap-1 px-2 sm:gap-4 sm:px-3">
-          <Link href="/" className="focus-ring inline-flex min-h-10 items-center rounded-[2px] text-lg font-bold tracking-tight sm:text-xl">
+          {/* Owner decision: the Sources page stands in for a profile page for now. */}
+          <Link href="/subscriptions" className="focus-ring inline-flex min-h-10 items-center rounded-[2px] text-lg font-bold tracking-tight sm:text-xl">
             <Wordmark />
           </Link>
           <nav aria-label="Main" className="flex items-center gap-0.5 whitespace-nowrap lg:hidden">
