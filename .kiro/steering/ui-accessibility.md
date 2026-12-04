@@ -28,6 +28,7 @@ Readdo should feel quiet and quick. The reasoning is in `docs/drafts/readdo-prod
 An updated throwback to classic feed readers: evocative of that era, never a Google Reader clone, and nothing like Substack.
 
 - The interface explains itself. No eyebrows (small-caps labels above titles), no taglines, no explanatory sentences under headings or buttons, no hint text unless an input is genuinely ambiguous. Visible labels stay.
+- Exception (owner, 2026-12-04): the signed-out pages introduce the product to first-time visitors. The sign-in page keeps its eyebrow ("The reader, resurrected."), headline, supporting line and closing line, and `/about` keeps its essay. Inside the reader the rule above still applies.
 - Sans-serif throughout, including article text. No serif display or body type.
 - Avoid stock AI palettes (ink blue, warm amber, forest green, purple gradients), soft shadows, large radii, pill buttons and card-heavy layouts.
 
