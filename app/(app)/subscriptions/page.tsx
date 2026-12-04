@@ -4,6 +4,7 @@ import { AddFeedForm } from '@/components/AddFeedForm'
 import { SubscriptionList } from '@/components/SubscriptionList'
 import { RefreshButton } from '@/components/RefreshButton'
 import { OpmlPanel } from '@/components/OpmlPanel'
+import { ExportPanel } from '@/components/ExportPanel'
 
 export const metadata = { title: 'Subscriptions — Readdo' }
 
@@ -49,6 +50,7 @@ export default async function SubscriptionsPage() {
       )}
 
       <OpmlPanel />
+      <ExportPanel />
     </div>
   )
 }
