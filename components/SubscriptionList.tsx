@@ -1,4 +1,5 @@
 'use client'
+
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTransition } from 'react'
@@ -39,48 +40,35 @@ export function SubscriptionList({
         if (!ok) return
       }
     }
-
     await fetch(`/api/subscriptions/${sub.id}`, { method: 'DELETE' })
     startTransition(() => router.refresh())
   }
 
   return (
-    <ul className="divide-y divide-zinc-100 dark:divide-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden">
+    <ul className="divide-y divide-rule border border-rule">
       {subscriptions.map((sub) => {
         const unread = unreadCounts[sub.id] ?? 0
         return (
-          <li
-            key={sub.id}
-            className="flex items-center justify-between gap-4 px-4 py-2 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
-          >
+          <li key={sub.id} className="flex items-start justify-between gap-3 px-2 py-1 hover:bg-chrome">
             <div className="min-w-0 flex-1">
               <Link
                 href={`/subscriptions/${sub.id}`}
-                className="flex items-center min-h-10 rounded-sm font-medium text-sm text-zinc-900 dark:text-zinc-50 hover:underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
+                className="focus-ring inline-flex min-h-10 items-center gap-1 rounded-[2px] text-link hover:underline"
               >
-                <span className="truncate">{sub.title}</span>
+                <span className="break-words [overflow-wrap:anywhere]">{sub.title}</span>
+                {unread > 0 && <span className="shrink-0 font-bold text-ink">({unread})</span>}
               </Link>
-              <p className="text-xs text-zinc-400 dark:text-zinc-500 truncate mt-0.5">
-                {sub.feed_url}
-              </p>
-              <div className="mt-0.5">
-                <SourceFailure lastError={sub.last_error} lastErrorAt={sub.last_error_at} />
-              </div>
+              <p className="break-all text-muted">{sub.feed_url}</p>
+              <SourceFailure lastError={sub.last_error} lastErrorAt={sub.last_error_at} />
             </div>
-            <div className="flex items-center gap-3 shrink-0">
-              {unread > 0 && (
-                <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                  {unread} unread
-                </span>
-              )}
-              <button
-                onClick={() => handleUnsubscribe(sub)}
-                disabled={isPending}
-                className="inline-flex items-center min-h-10 text-xs text-zinc-400 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50 transition-colors rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
-              >
-                Unsubscribe
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => handleUnsubscribe(sub)}
+              disabled={isPending}
+              className="focus-ring inline-flex min-h-10 shrink-0 items-center rounded-[2px] px-1 text-danger hover:underline disabled:opacity-50"
+            >
+              Unsubscribe
+            </button>
           </li>
         )
       })}

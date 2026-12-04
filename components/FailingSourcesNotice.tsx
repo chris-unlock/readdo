@@ -16,11 +16,11 @@ export function FailingSourcesNotice({
       ? `“${failing[0].title}” could not be refreshed.`
       : `${failing.length} sources could not be refreshed.`
   return (
-    <p className="text-sm text-zinc-500 dark:text-zinc-400">
+    <p className="text-muted">
       {text}{' '}
       <Link
         href="/subscriptions"
-        className="underline underline-offset-2 hover:text-zinc-900 dark:hover:text-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 rounded-sm"
+        className="focus-ring inline-flex min-h-10 items-center rounded-[2px] text-link hover:underline"
       >
         See subscriptions
       </Link>
@@ -38,7 +38,7 @@ export function SourceFailure({
 }) {
   if (!lastError) return null
   return (
-    <p className="text-xs text-amber-700 dark:text-amber-400">
+    <p className="break-words text-danger [overflow-wrap:anywhere]">
       Last refresh failed
       {lastErrorAt && (
         <>

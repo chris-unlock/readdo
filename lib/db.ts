@@ -134,6 +134,28 @@ export async function getEntry(
   } as EntryWithReadState
 }
 
+// ─── Unread counts for the source list ──────────────────────────────────────
+
+/** Unread entries per subscription id, counted in the database (anti-join), paged past 1,000 rows. */
+export async function getUnreadCounts(supabase: Client): Promise<Record<string, number>> {
+  const counts: Record<string, number> = {}
+  const page = 1000
+  for (let from = 0; ; from += page) {
+    const { data, error } = await supabase
+      .from('feed_entries')
+      .select('id, subscription_id, read_states ( entry_id )')
+      .is('read_states', null)
+      .order('id', { ascending: true })
+      .range(from, from + page - 1)
+    if (error) throw new Error(error.message)
+    for (const row of data ?? []) {
+      counts[row.subscription_id] = (counts[row.subscription_id] ?? 0) + 1
+    }
+    if (!data || data.length < page) break
+  }
+  return counts
+}
+
 // ─── Next / previous entry (REQ-KB-2, REQ-NEXT-1) ────────────────────────────
 
 /** The queue (unread only) or one source (read and unread), as the reader sees them. */

@@ -33,11 +33,9 @@ export function LoginForm() {
 
   if (submitted) {
     return (
-      <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 text-center space-y-2">
-        <p className="font-medium text-zinc-900 dark:text-zinc-50">
-          Check your email
-        </p>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+      <div className="space-y-1 border border-rule bg-chrome px-3 py-2">
+        <p className="font-bold">Check your email</p>
+        <p className="break-words">
           We sent a sign-in link to <strong>{email}</strong>. Click it to continue.
         </p>
       </div>
@@ -45,15 +43,9 @@ export function LoginForm() {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 space-y-4"
-    >
-      <div className="space-y-1.5">
-        <label
-          htmlFor="email"
-          className="text-sm font-medium text-zinc-700 dark:text-zinc-300"
-        >
+    <form onSubmit={handleSubmit} className="space-y-3">
+      <div className="space-y-1">
+        <label htmlFor="email" className="block">
           Email address
         </label>
         <input
@@ -64,25 +56,15 @@ export function LoginForm() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
-          className="min-h-10 w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100"
+          className="field focus-ring w-full placeholder:text-muted"
         />
       </div>
 
-      {error && (
-        <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
-      )}
+      {error && <p role="alert" className="text-danger">{error}</p>}
 
-      <button
-        type="submit"
-        disabled={loading}
-        className="w-full rounded-md bg-zinc-900 dark:bg-zinc-50 px-4 py-2 text-sm font-medium text-white dark:text-zinc-900 hover:bg-zinc-700 dark:hover:bg-zinc-200 disabled:opacity-50 transition-colors min-h-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
-      >
+      <button type="submit" disabled={loading} className="btn btn-primary focus-ring w-full">
         {loading ? 'Sending…' : 'Send sign-in link'}
       </button>
-
-      <p className="text-xs text-zinc-400 dark:text-zinc-500 text-center">
-        No password needed. We&rsquo;ll email you a link.
-      </p>
     </form>
   )
 }

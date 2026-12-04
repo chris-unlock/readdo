@@ -24,7 +24,7 @@ export function SortToggle({ order }: { order: SortOrder }) {
     <div
       role="group"
       aria-label="Sort order"
-      className="inline-flex rounded-full border border-zinc-200 dark:border-zinc-700 p-0.5"
+      className="inline-flex"
     >
       {OPTIONS.map((option) => {
         const pressed = option.value === order
@@ -35,11 +35,7 @@ export function SortToggle({ order }: { order: SortOrder }) {
             aria-pressed={pressed}
             disabled={isPending}
             onClick={() => choose(option.value)}
-            className={`min-h-10 px-3 text-sm rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-50 disabled:opacity-60 ${
-              pressed
-                ? 'bg-zinc-900 text-white dark:bg-zinc-50 dark:text-zinc-900'
-                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50'
-            }`}
+            className="btn focus-ring -ml-px first:ml-0"
           >
             {option.label}
             <span className="sr-only"> first</span>

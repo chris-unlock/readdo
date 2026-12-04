@@ -1,6 +1,8 @@
+import { Suspense } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { NavBar } from '@/components/NavBar'
+import { getSubscriptions, getUnreadCounts } from '@/lib/db'
+import { AppShell, type SourceItem } from '@/components/AppShell'
 
 export default async function AppLayout({
   children,
@@ -14,12 +16,23 @@ export default async function AppLayout({
 
   if (!user) redirect('/login')
 
+  // The source list is navigation: if it fails, pages still render.
+  const [subscriptions, counts] = await Promise.all([
+    getSubscriptions(supabase).catch(() => []),
+    getUnreadCounts(supabase).catch(() => ({}) as Record<string, number>),
+  ])
+  const sources: SourceItem[] = subscriptions.map((s) => ({
+    id: s.id,
+    title: s.title,
+    unread: counts[s.id] ?? 0,
+    failing: Boolean(s.last_error),
+  }))
+
   return (
-    <div className="min-h-screen flex flex-col bg-white dark:bg-zinc-950">
-      <NavBar userEmail={user.email ?? ''} />
-      <main className="flex-1 w-full max-w-3xl mx-auto px-4 py-8">
-        {children}
-      </main>
-    </div>
+    <Suspense>
+      <AppShell email={user.email ?? ''} sources={sources}>
+        <div className="mx-auto w-full max-w-4xl px-3 py-4 lg:px-6">{children}</div>
+      </AppShell>
+    </Suspense>
   )
 }

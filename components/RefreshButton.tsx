@@ -1,7 +1,8 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
+import { isShortcutEvent } from '@/lib/keys'
 
 type Scope = 'all' | { subscriptionId: string }
 
@@ -52,6 +53,19 @@ export function RefreshButton({
   const [isPending, startTransition] = useTransition()
   const [message, setMessage] = useState('')
   const busy = isRefreshing || isPending
+  const button = useRef<HTMLButtonElement>(null)
+
+  // r refreshes (REQ-KB-1). Only the first refresh button on the page answers.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'r' || !isShortcutEvent(e)) return
+      if (document.querySelector('[data-refresh-button]') !== button.current) return
+      e.preventDefault()
+      button.current?.click()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   async function refresh() {
     setIsRefreshing(true)
@@ -78,17 +92,19 @@ export function RefreshButton({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <div className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
       <button
+        ref={button}
+        data-refresh-button
         type="button"
         onClick={refresh}
         disabled={busy}
-        className="min-h-10 rounded-md border border-zinc-300 dark:border-zinc-600 px-3 py-1.5 text-sm text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
+        className="btn focus-ring"
       >
         {isRefreshing ? 'Refreshing…' : label ?? (scope === 'all' ? 'Refresh all' : 'Refresh')}
       </button>
       {/* Always rendered so screen readers announce changes to its text. */}
-      <p role="status" className="text-sm text-zinc-500 dark:text-zinc-400">
+      <p role="status" className="text-muted">
         {message}
       </p>
     </div>

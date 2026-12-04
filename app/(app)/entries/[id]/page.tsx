@@ -1,11 +1,49 @@
-import { createClient } from '@/lib/supabase/server'
-import { getEntry, getNote } from '@/lib/db'
+import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
-import { MarkReadButton } from '@/components/MarkReadButton'
-import { EntryDetail } from '@/components/EntryDetail'
-import { NoteEditor } from '@/components/NoteEditor'
 import type { Metadata } from 'next'
+import { createClient } from '@/lib/supabase/server'
+import {
+  adjacentInList,
+  getAdjacentEntryIds,
+  getEntriesWithNotes,
+  getEntry,
+  getNextUnreadEntryId,
+  getNote,
+  getReadEntries,
+  type AdjacentEntryIds,
+} from '@/lib/db'
+import { parseSort, SORT_COOKIE } from '@/lib/sort'
+import { EntryDetail } from '@/components/EntryDetail'
+import { EntryToolbar } from '@/components/EntryToolbar'
+import { NoteEditor } from '@/components/NoteEditor'
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Where the reader came from: the queue, one source, or a Read page list. */
+type From = { kind: 'queue' } | { kind: 'source'; id: string } | { kind: 'read' } | { kind: 'notes' }
+
+function parseFrom(raw: string | undefined): From {
+  if (raw === 'read' || raw === 'notes') return { kind: raw }
+  if (raw?.startsWith('source:') && UUID.test(raw.slice(7))) return { kind: 'source', id: raw.slice(7) }
+  return { kind: 'queue' }
+}
+
+function fromParam(from: From) {
+  return from.kind === 'source' ? `source:${from.id}` : from.kind
+}
+
+function listHref(from: From) {
+  switch (from.kind) {
+    case 'source':
+      return `/subscriptions/${from.id}`
+    case 'read':
+      return '/read'
+    case 'notes':
+      return '/read?filter=notes'
+    default:
+      return '/'
+  }
+}
 
 export async function generateMetadata({
   params,
@@ -21,77 +59,97 @@ export async function generateMetadata({
 
 export default async function EntryPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ from?: string }>
 }) {
-  const { id } = await params
+  const [{ id }, { from: rawFrom }] = await Promise.all([params, searchParams])
+  const from = parseFrom(rawFrom)
   const supabase = await createClient()
   const entry = await getEntry(supabase, id)
-
   if (!entry) notFound()
 
-  // A notes problem (for example, a database that is still being updated) must
-  // never stop the reader from reading the entry itself.
-  let note: Awaited<ReturnType<typeof getNote>> = null
-  let notesUnavailable = false
-  try {
-    note = await getNote(supabase, entry.id)
-  } catch {
-    notesUnavailable = true
-  }
+  const order = parseSort((await cookies()).get(SORT_COOKIE)?.value)
 
-  const publishedDate = new Date(entry.published_at).toLocaleDateString(
-    undefined,
-    { month: 'long', day: 'numeric', year: 'numeric' }
-  )
+  // Navigation is a convenience: if a lookup fails, the entry still renders.
+  const none: AdjacentEntryIds = { previousId: null, nextId: null }
+  const adjacentPromise: Promise<AdjacentEntryIds> =
+    from.kind === 'queue'
+      ? getAdjacentEntryIds(supabase, entry.id, { list: { kind: 'queue' }, order })
+      : from.kind === 'source'
+        ? getAdjacentEntryIds(supabase, entry.id, {
+            list: { kind: 'source', subscriptionId: from.id },
+            order,
+          })
+        : (from.kind === 'read' ? getReadEntries(supabase) : getEntriesWithNotes(supabase)).then((list) =>
+            adjacentInList(
+              list.map((e) => e.id),
+              entry.id
+            )
+          )
+
+  // A notes problem must never stop the reader from reading the entry itself.
+  const [adjacent, nextUnreadId, noteResult] = await Promise.all([
+    adjacentPromise.catch(() => none),
+    getNextUnreadEntryId(supabase, entry.id, order).catch(() => null),
+    getNote(supabase, entry.id).then(
+      (note) => ({ note, unavailable: false }),
+      () => ({ note: null, unavailable: true })
+    ),
+  ])
+
+  const href = (entryId: string | null, f: From = from) =>
+    entryId ? `/entries/${entryId}?from=${encodeURIComponent(fromParam(f))}` : null
+
+  const publishedDate = new Date(entry.published_at).toLocaleDateString(undefined, {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  })
 
   return (
-    <article className="space-y-6">
-      {/* Back link */}
-      <Link
-        href="/"
-        className="inline-flex items-center min-h-10 rounded-sm text-sm text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
-      >
-        ← Back to queue
-      </Link>
+    <article className="space-y-4">
+      <EntryToolbar
+        key={entry.id}
+        entryId={entry.id}
+        isRead={entry.is_read}
+        listHref={listHref(from)}
+        previousHref={href(adjacent.previousId)}
+        nextHref={href(adjacent.nextId)}
+        nextUnreadHref={href(nextUnreadId, { kind: 'queue' })}
+        originalUrl={entry.link}
+      />
 
-      {/* Header */}
-      <header className="space-y-2">
-        <h1 className="text-2xl font-semibold leading-snug text-zinc-900 dark:text-zinc-50">
-          {entry.title}
+      <header className="space-y-1">
+        <h1 className="text-2xl font-bold leading-snug">
+          <a
+            href={entry.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="focus-ring rounded-[2px] text-link hover:underline"
+          >
+            {entry.title}
+          </a>
         </h1>
-        <p className="text-sm text-zinc-400 dark:text-zinc-500">
+        <p className="text-muted">
           {entry.subscription_title}
           {entry.author ? ` · ${entry.author}` : ''}
           {' · '}
           {publishedDate}
         </p>
-        <div className="flex items-center gap-4">
-          <a
-            href={entry.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center min-h-10 rounded-sm text-sm text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
-          >
-            View original ↗
-          </a>
-          <MarkReadButton entryId={entry.id} isRead={entry.is_read} />
-        </div>
       </header>
 
-      {/* Content */}
       <EntryDetail
         contentReadable={entry.content_readable}
         originalLink={entry.link}
         sourceTitle={entry.subscription_title}
       />
 
-      {notesUnavailable ? (
-        <p className="mt-10 border-t border-zinc-200 pt-6 text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-          Notes are unavailable right now. You can keep reading, and your notes are not lost.
-        </p>
+      {noteResult.unavailable ? (
+        <p className="mt-10 border-t border-rule pt-6 text-muted">Notes are unavailable right now.</p>
       ) : (
-        <NoteEditor entryId={entry.id} initialBody={note?.body ?? null} />
+        <NoteEditor entryId={entry.id} initialBody={noteResult.note?.body ?? null} />
       )}
     </article>
   )

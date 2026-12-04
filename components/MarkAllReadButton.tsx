@@ -47,7 +47,7 @@ export function MarkAllReadButton({ target, count }: { target: Target; count: nu
         const json = (await res.json()) as { marked?: number }
         marked += json.marked ?? 0
       }
-      setMessage(`Marked ${plural(marked)} as read. They are on the Read page.`)
+      setMessage(`Marked ${plural(marked)} as read.`)
       startTransition(() => router.refresh())
     } catch {
       setMessage('Could not mark entries read. Try again.')
@@ -59,18 +59,18 @@ export function MarkAllReadButton({ target, count }: { target: Target; count: nu
   const disabled = busy || isPending
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="inline-flex flex-wrap items-center gap-x-3">
       {count > 0 && (
         <button
           type="button"
           onClick={markAll}
           disabled={disabled}
-          className="min-h-10 px-3 text-sm rounded-full border border-zinc-300 dark:border-zinc-600 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-900 hover:text-white dark:hover:bg-zinc-50 dark:hover:text-zinc-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-50 disabled:opacity-50"
+          className="btn focus-ring"
         >
-          {busy ? 'Marking…' : 'Mark all read'}
+          {busy ? 'Marking…' : 'Mark all as read'}
         </button>
       )}
-      <p role="status" className="text-xs text-zinc-500 dark:text-zinc-400 text-right">
+      <p role="status" className="text-muted">
         {message}
       </p>
     </div>

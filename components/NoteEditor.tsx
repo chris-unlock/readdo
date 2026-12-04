@@ -10,12 +10,6 @@ type Status =
   | { kind: 'ok'; message: string }
   | { kind: 'error'; message: string }
 
-const buttonBase =
-  'min-h-10 rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100'
-const primaryButton = `${buttonBase} bg-zinc-900 text-white hover:bg-zinc-700 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200`
-const quietButton = `${buttonBase} text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-50`
-const dangerButton = `${buttonBase} text-zinc-600 hover:text-red-600 dark:text-zinc-400 dark:hover:text-red-400`
-
 /**
  * One private note per entry.
  *   No note yet:  the editor is open, with "Save note".
@@ -151,25 +145,14 @@ export function NoteEditor({
   }
 
   return (
-    <section
-      aria-labelledby={`${uid}-heading`}
-      className="mt-10 space-y-3 border-t border-zinc-200 pt-6 dark:border-zinc-800"
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2
-          id={`${uid}-heading`}
-          className="text-base font-semibold text-zinc-900 dark:text-zinc-50"
-        >
-          Your note
-        </h2>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Private. Only you can see it.
-        </p>
-      </div>
+    <section aria-labelledby={`${uid}-heading`} className="mt-8 space-y-2 border-t border-rule pt-4">
+      <h2 id={`${uid}-heading`} className="text-lg font-bold">
+        Note
+      </h2>
 
       {editing ? (
         <>
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <label htmlFor={`${uid}-text`} className="sr-only">
               Note text
             </label>
@@ -189,100 +172,79 @@ export function NoteEditor({
               }}
               rows={8}
               spellCheck
-              aria-describedby={`${uid}-hint`}
-              className="block min-h-48 w-full resize-y rounded-md border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50 dark:focus:ring-zinc-100"
-              placeholder="Write what you want to remember about this entry."
+              className="field focus-ring block min-h-48 w-full resize-y py-2"
             />
-            <p id={`${uid}-hint`} className="text-xs text-zinc-500 dark:text-zinc-400">
-              Markdown works: **bold**, *italic*, # headings, - lists, [links](https://…).
-              Ctrl+Enter (Cmd+Enter on Mac) saves.
-            </p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => void save()}
               disabled={!dirty || tooLong || working}
-              className={primaryButton}
+              className="btn btn-primary focus-ring"
             >
               {working ? 'Saving…' : hasSavedNote ? 'Save' : 'Save note'}
             </button>
             {hasSavedNote ? (
-              <button
-                type="button"
-                onClick={cancelEditing}
-                disabled={working}
-                className={quietButton}
-              >
+              <button type="button" onClick={cancelEditing} disabled={working} className="btn focus-ring">
                 Cancel
               </button>
             ) : (
               body !== '' && (
-                <button
-                  type="button"
-                  onClick={() => setBody('')}
-                  disabled={working}
-                  className={quietButton}
-                >
+                <button type="button" onClick={() => setBody('')} disabled={working} className="btn focus-ring">
                   Clear
                 </button>
               )
             )}
-            <span
-              className={`ml-auto text-xs ${
-                tooLong ? 'text-red-600 dark:text-red-400' : 'text-zinc-400 dark:text-zinc-500'
-              }`}
-            >
+            <span className={`ml-auto ${tooLong ? 'text-danger' : 'text-muted'}`}>
               {length.toLocaleString()} / {NOTE_MAX_LENGTH.toLocaleString()}
             </span>
           </div>
         </>
       ) : (
         <>
-          <div className="rounded-md border border-zinc-200 px-4 py-3 dark:border-zinc-800">
+          <div className="border border-rule px-3 py-2">
             {render ? (
               <div
-                className="prose prose-zinc max-w-none dark:prose-invert prose-a:text-zinc-700 dark:prose-a:text-zinc-300"
+                className="prose max-w-none text-ink dark:prose-invert prose-a:text-link"
                 // Safe by construction: lib/markdown.ts escapes HTML, disables images
                 // and allows only http, https and mailto links.
                 dangerouslySetInnerHTML={{ __html: noteHtml }}
               />
             ) : (
-              <p className="whitespace-pre-wrap text-zinc-800 dark:text-zinc-200">{savedBody}</p>
+              <p className="whitespace-pre-wrap">{savedBody}</p>
             )}
           </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={startEditing} disabled={working} className={primaryButton}>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={startEditing} disabled={working} className="btn focus-ring">
               Edit
             </button>
-            <button type="button" onClick={() => void remove()} disabled={working} className={dangerButton}>
+            <button
+              type="button"
+              onClick={() => void remove()}
+              disabled={working}
+              className="btn focus-ring text-danger"
+            >
               Delete
             </button>
           </div>
         </>
       )}
 
-      <div role="status" aria-live="polite" className="min-h-5 text-sm">
-        {status.kind === 'ok' && (
-          <span className="text-green-700 dark:text-green-400">{status.message}</span>
-        )}
-        {status.kind === 'working' && (
-          <span className="text-zinc-500 dark:text-zinc-400">Working…</span>
-        )}
+      <div role="status" aria-live="polite" className="min-h-5">
+        {status.kind === 'ok' && <span className="text-ok">{status.message}</span>}
+        {status.kind === 'working' && <span className="text-muted">Working…</span>}
         {editing && status.kind === 'idle' && dirty && !tooLong && (
-          <span className="text-zinc-500 dark:text-zinc-400">Unsaved changes</span>
+          <span className="text-muted">Unsaved changes</span>
         )}
       </div>
       {editing && tooLong && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="text-danger">
           This note is {overBy.toLocaleString()} characters over the{' '}
           {NOTE_MAX_LENGTH.toLocaleString()} limit. Shorten it to save.
         </p>
       )}
       {status.kind === 'error' && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className="text-danger">
           {status.message}
         </p>
       )}

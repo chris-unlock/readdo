@@ -13,11 +13,11 @@ const STATUS_LABEL: Record<OpmlResultStatus, string> = {
 }
 
 const STATUS_CLASS: Record<OpmlResultStatus, string> = {
-  added: 'text-green-700 dark:text-green-400',
-  already_subscribed: 'text-zinc-600 dark:text-zinc-400',
-  failed: 'text-red-600 dark:text-red-400',
-  skipped: 'text-amber-700 dark:text-amber-400',
-  not_attempted: 'text-amber-700 dark:text-amber-400',
+  added: 'text-ok',
+  already_subscribed: 'text-muted',
+  failed: 'text-danger',
+  skipped: 'text-muted',
+  not_attempted: 'text-muted',
 }
 
 function summaryText(s: OpmlImportSummary): string {
@@ -33,7 +33,6 @@ function summaryText(s: OpmlImportSummary): string {
 
 export function OpmlPanel() {
   const inputId = useId()
-  const hintId = useId()
   const fileRef = useRef<HTMLInputElement>(null)
   const [hasFile, setHasFile] = useState(false)
   const [running, setRunning] = useState(false)
@@ -68,12 +67,9 @@ export function OpmlPanel() {
   }
 
   return (
-    <section aria-labelledby={`${inputId}-heading`} className="space-y-3">
-      <h2 id={`${inputId}-heading`} className="text-sm font-medium text-zinc-900 dark:text-zinc-50">
-        Import and export
-      </h2>
-      <form onSubmit={handleImport} className="space-y-2">
-        <label htmlFor={inputId} className="block text-sm text-zinc-700 dark:text-zinc-300">
+    <div className="space-y-2">
+      <form onSubmit={handleImport} className="space-y-1">
+        <label htmlFor={inputId} className="block">
           OPML file
         </label>
         <div className="flex flex-wrap items-center gap-2">
@@ -83,45 +79,42 @@ export function OpmlPanel() {
             type="file"
             name="file"
             accept=".opml,.xml,text/x-opml,text/xml,application/xml"
-            aria-describedby={hintId}
             onChange={(e) => setHasFile(Boolean(e.target.files?.length))}
-            className="min-w-0 max-w-full flex-1 min-h-10 text-sm text-zinc-700 dark:text-zinc-300 file:mr-3 file:rounded-md file:border file:border-zinc-300 dark:file:border-zinc-700 file:bg-white dark:file:bg-zinc-800 file:min-h-10 file:px-3 file:py-1.5 file:text-sm file:text-zinc-900 dark:file:text-zinc-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 rounded-md"
+            className="focus-ring min-h-10 min-w-0 max-w-full flex-1 rounded-[2px] text-muted file:mr-2 file:min-h-10 file:rounded-[2px] file:border file:border-solid file:border-rule file:bg-paper file:px-3 file:text-[13px] file:text-ink hover:file:bg-chrome"
           />
-          <button
-            type="submit"
-            disabled={running || !hasFile}
-            className="min-h-10 rounded-md bg-zinc-900 dark:bg-zinc-50 px-4 py-2 text-sm font-medium text-white dark:text-zinc-900 hover:bg-zinc-700 dark:hover:bg-zinc-200 disabled:opacity-50 transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100"
-          >
+          <button type="submit" disabled={running || !hasFile} className="btn btn-primary focus-ring">
             {running ? 'Importing…' : 'Import'}
           </button>
+          <a
+            href="/api/opml"
+            download="readdo-subscriptions.opml"
+            className="focus-ring inline-flex min-h-10 items-center rounded-[2px] text-link hover:underline"
+          >
+            Export subscriptions (OPML)
+          </a>
         </div>
-        <p id={hintId} className="text-xs text-zinc-500 dark:text-zinc-400">
-          Up to 1 MB and 50 new feeds per import. Feeds you already follow are left as they are.
-        </p>
       </form>
 
-      <div role="status" aria-live="polite" className="space-y-2">
-        {running && <p className="text-sm text-zinc-600 dark:text-zinc-400">Importing feeds. This can take up to a minute.</p>}
-        {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      <div role="status" aria-live="polite" className="space-y-1">
+        {running && <p className="text-muted">Importing feeds. This can take up to a minute.</p>}
+        {error && <p className="text-danger">{error}</p>}
         {outcome && (
           <>
-            <p className="text-sm text-zinc-900 dark:text-zinc-50">{summaryText(outcome.summary)}</p>
+            <p>{summaryText(outcome.summary)}</p>
             {outcome.results.length > 0 && (
-              <ul className="space-y-1 text-sm">
+              <ul className="divide-y divide-rule border border-rule">
                 {outcome.results.map((r, i) => (
-                  <li key={`${i}-${r.url}`} className="break-words [overflow-wrap:anywhere]">
-                    <span className={`font-medium ${STATUS_CLASS[r.status]}`}>{STATUS_LABEL[r.status]}:</span>{' '}
-                    <span className="text-zinc-900 dark:text-zinc-50">{r.title}</span>
-                    {r.url && r.url !== r.title && (
-                      <span className="text-zinc-500 dark:text-zinc-400"> ({r.url})</span>
-                    )}
+                  <li key={`${i}-${r.url}`} className="break-words px-2 py-1 [overflow-wrap:anywhere]">
+                    <span className={`font-bold ${STATUS_CLASS[r.status]}`}>{STATUS_LABEL[r.status]}:</span>{' '}
+                    <span>{r.title}</span>
+                    {r.url && r.url !== r.title && <span className="text-muted"> ({r.url})</span>}
                     {r.status === 'added' && typeof r.entryCount === 'number' && (
-                      <span className="text-zinc-500 dark:text-zinc-400">
+                      <span className="text-muted">
                         {' '}
                         {r.entryCount} {r.entryCount === 1 ? 'entry' : 'entries'}
                       </span>
                     )}
-                    {r.message && <span className="text-zinc-600 dark:text-zinc-400"> {r.message}</span>}
+                    {r.message && <span className="text-muted"> {r.message}</span>}
                   </li>
                 ))}
               </ul>
@@ -129,16 +122,6 @@ export function OpmlPanel() {
           </>
         )}
       </div>
-
-      <p>
-        <a
-          href="/api/opml"
-          download="readdo-subscriptions.opml"
-          className="inline-flex items-center min-h-10 text-sm text-zinc-900 dark:text-zinc-50 underline underline-offset-2 hover:text-zinc-600 dark:hover:text-zinc-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100 rounded-sm"
-        >
-          Export subscriptions (OPML)
-        </a>
-      </p>
-    </section>
+    </div>
   )
 }

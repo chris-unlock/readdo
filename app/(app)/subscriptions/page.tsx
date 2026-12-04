@@ -25,19 +25,21 @@ export default async function SubscriptionsPage() {
   }, {})
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50 mb-4">
-          Add a feed
-        </h1>
+    <div className="space-y-6">
+      <h1 className="text-lg font-bold">Subscriptions</h1>
+
+      <section aria-labelledby="add-heading" className="space-y-2">
+        <h2 id="add-heading" className="font-bold">
+          Add a subscription
+        </h2>
         <AddFeedForm />
-      </div>
+      </section>
 
       {subscriptions.length > 0 && (
-        <div>
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <h2 className="text-base font-medium text-zinc-900 dark:text-zinc-50">
-              Your subscriptions
+        <section aria-labelledby="sources-heading" className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="sources-heading" className="font-bold">
+              Sources <span className="font-normal text-muted">({subscriptions.length})</span>
             </h2>
             <RefreshButton scope="all" />
           </div>
@@ -46,11 +48,16 @@ export default async function SubscriptionsPage() {
             unreadCounts={unreadCounts}
             noteCounts={noteCounts}
           />
-        </div>
+        </section>
       )}
 
-      <OpmlPanel />
-      <ExportPanel />
+      <section aria-labelledby="io-heading" className="space-y-3 border-t border-rule pt-4">
+        <h2 id="io-heading" className="font-bold">
+          Import and export
+        </h2>
+        <OpmlPanel />
+        <ExportPanel />
+      </section>
     </div>
   )
 }
