@@ -8,7 +8,7 @@ import { ShortcutHelp } from './ShortcutHelp'
 export type SourceItem = { id: string; title: string; unread: number; failing: boolean }
 
 const navLink =
-  'focus-ring flex min-h-10 items-center justify-between gap-2 rounded-[2px] px-2 text-ink hover:bg-paper'
+  'focus-ring flex min-h-10 items-center justify-between gap-1.5 rounded-[2px] px-1.5 text-ink hover:bg-paper sm:px-2'
 
 function Count({ n }: { n: number }) {
   if (n === 0) return null
@@ -38,8 +38,8 @@ export function AppShell({
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
       <header className="border-t-4 border-b border-t-link border-b-rule bg-chrome">
-        <div className="flex h-12 items-center justify-between gap-4 px-3">
-          <Link href="/" className="focus-ring inline-flex min-h-10 items-center rounded-[2px] text-xl font-bold tracking-tight">
+        <div className="flex h-12 items-center justify-between gap-1 px-2 sm:gap-4 sm:px-3">
+          <Link href="/" className="focus-ring inline-flex min-h-10 items-center rounded-[2px] text-lg font-bold tracking-tight sm:text-xl">
             read<span className="text-link">do</span>
           </Link>
           <nav aria-label="Main" className="flex items-center gap-0.5 whitespace-nowrap lg:hidden">
@@ -61,7 +61,7 @@ export function AppShell({
             <summary className="focus-ring flex min-h-10 cursor-pointer list-none items-center rounded-[2px] px-1 text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
               <span className="hidden max-w-[220px] truncate md:inline">{email}</span>
               <span className="md:hidden">Account</span>
-              <span aria-hidden="true" className="ml-1 text-[10px]">▼</span>
+              <span aria-hidden="true" className="ml-1 hidden text-[10px] sm:inline">▼</span>
             </summary>
             <div className="absolute right-0 z-10 mt-1 min-w-48 border border-rule bg-paper p-2">
               <p className="truncate px-1 pb-1 text-muted md:hidden">{email}</p>
