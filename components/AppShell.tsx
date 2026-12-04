@@ -117,7 +117,7 @@ export function AppShell({
                   Add
                 </Link>
               </h2>
-              <ul>
+              <ul className="pl-3">
                 {sources.map((s) => {
                   const href = `/subscriptions/${s.id}`
                   const active = pathname === href
