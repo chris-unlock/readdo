@@ -16,26 +16,21 @@ const FORMATTING: [string, ReactNode][] = [
   ['Ctrl+Enter', 'Save'],
 ]
 
-/** Collapsed by default; the summary tells the reader the field takes Markdown. */
-function FormattingGuide({ id }: { id: string }) {
+/** What to type and what it becomes. Opened from "Formatting tips" next to the heading. */
+function FormattingTips({ id }: { id: string }) {
   return (
-    <details className="text-muted">
-      <summary id={id} className="focus-ring inline-flex min-h-10 cursor-pointer items-center rounded-[2px] hover:text-ink hover:underline">
-        Markdown formatting
-      </summary>
-      <table className="mt-1 w-full max-w-md text-ink">
-        <tbody>
-          {FORMATTING.map(([type, result]) => (
-            <tr key={type} className="border-t border-rule">
-              <th scope="row" className="py-1.5 pr-4 text-left font-mono font-normal break-all">
-                {type}
-              </th>
-              <td className="py-1.5">{result}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </details>
+    <table id={id} className="w-full max-w-md">
+      <tbody>
+        {FORMATTING.map(([type, result]) => (
+          <tr key={type} className="border-t border-rule">
+            <th scope="row" className="py-1.5 pr-4 text-left font-mono font-normal break-all">
+              {type}
+            </th>
+            <td className="py-1.5">{result}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 
@@ -63,6 +58,7 @@ export function NoteEditor({
   const [savedBody, setSavedBody] = useState(initial) // what the server has
   const [editing, setEditing] = useState(initial === '')
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
+  const [showTips, setShowTips] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const uid = useId()
 
@@ -181,12 +177,26 @@ export function NoteEditor({
 
   return (
     <section aria-labelledby={`${uid}-heading`} data-unsaved-note={editing && dirty ? "true" : undefined} className="mt-8 space-y-2 border-t border-rule pt-4">
-      <h2 id={`${uid}-heading`} className="text-lg font-bold">
-        Note
-      </h2>
+      <div className="flex flex-wrap items-center gap-x-4">
+        <h2 id={`${uid}-heading`} className="text-lg font-bold">
+          Note
+        </h2>
+        {editing && (
+          <button
+            type="button"
+            aria-expanded={showTips}
+            aria-controls={`${uid}-tips`}
+            onClick={() => setShowTips((v) => !v)}
+            className="focus-ring inline-flex min-h-10 items-center rounded-[2px] text-muted hover:text-ink hover:underline"
+          >
+            Formatting tips
+          </button>
+        )}
+      </div>
 
       {editing ? (
         <>
+          {showTips && <FormattingTips id={`${uid}-tips`} />}
           <div className="space-y-1">
             <label htmlFor={`${uid}-text`} className="sr-only">
               Note text
@@ -207,7 +217,6 @@ export function NoteEditor({
               }}
               rows={8}
               spellCheck
-              aria-describedby={`${uid}-guide`}
               className="field focus-ring block min-h-48 w-full resize-y py-2"
             />
           </div>
@@ -235,7 +244,6 @@ export function NoteEditor({
               {length.toLocaleString()} / {NOTE_MAX_LENGTH.toLocaleString()}
             </span>
           </div>
-          <FormattingGuide id={`${uid}-guide`} />
         </>
       ) : (
         <>
