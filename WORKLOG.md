@@ -1,4 +1,16 @@
 # Readdo worklog
+## 2026-12-04 · MVP bugs from owner testing; submission tag moved
+**Goal.** Fix issues the owner found testing production, then flag the result as the submission build.
+**Changes Made.**
+- Notes: "Formatting tips" beside the Note heading (type → result table, Ctrl+Enter to save); a single Enter is now a line break (`breaks: true`). The renderer was not broken; the test text was not valid Markdown and nothing said the field takes Markdown.
+- "Keyboard shortcuts" button no longer shows "(?)".
+- Wide-screen sidebar: sources indented under the Sources heading.
+- Wordmark briefly linked to Sources, reverted (reading is the focus).
+- Tag `submission-2026-12-04` moved from `5022ea0` to the end of this work.
+**Testing Done.** `tsc`, eslint, 259 tests (new line-break test). Owner checked on production.
+**Next Steps.** Later list in `docs/plans/2026-12-03_mvp-bugs.md`: account deletion (the reason for any profile page), preview sign-in behind Vercel Deployment Protection.
+**Notes.** Preview sign-in failed, so the owner chose to fix on `main` for this bug thread.
+---
 ## 2026-12-04 · Final branding (branch `branding`)
 **Goal.** Tie the product together before submission: sign-in page copy, public About page, caught-up line, favicon and sharing metadata ([plan](docs/plans/2026-12-04_branding.md)).
 **Changes Made.** Sign-in page with header bar, About link, headline and closing line (magic-link form unchanged). Public `/about` with the owner's text and a session-aware way back. "Go **do** something." with a checkmark on the caught-up screen. "About Readdo" in the account menu. Shared `Wordmark` and `PublicHeader`. Root title, description, Open Graph and Twitter tags, generated share image, "rd" icon. Proxy lets `/about` and the share image through.
