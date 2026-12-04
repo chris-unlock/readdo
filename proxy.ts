@@ -1,13 +1,13 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
-// Install metadata must load without a session: a redirect to /login breaks
-// "Add to home screen". The matcher below already skips these; this check
+// Install metadata and the share image must load without a session: a redirect
+// to /login breaks "Add to home screen" and link previews. The matcher below already skips these; this check
 // keeps them public if the matcher is ever widened.
 function isPublicAsset(pathname: string) {
   return (
     pathname === '/manifest.webmanifest' ||
-    /^\/(?:icon|apple-icon)(?:\/[^/]+)?$/.test(pathname)
+    /^\/(?:icon|apple-icon|opengraph-image)(?:\/[^/]+)?$/.test(pathname)
   )
 }
 
@@ -49,7 +49,8 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith('/api/')) return supabaseResponse
 
   // Redirect unauthenticated users away from protected routes
-  if (!user && pathname !== '/login' && !pathname.startsWith('/auth')) {
+  // /about is public; it picks its own way back from the session.
+  if (!user && pathname !== '/login' && pathname !== '/about' && !pathname.startsWith('/auth')) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     return NextResponse.redirect(url)
@@ -71,8 +72,8 @@ export const config = {
      * Match all request paths except:
      * - _next/static, _next/image (Next.js internals)
      * - favicon.ico, public assets
-     * - manifest.webmanifest, generated icon and apple-icon routes
+     * - manifest.webmanifest, generated icon, apple-icon and opengraph-image routes
      */
-    '/((?!_next/static|_next/image|favicon.ico|manifest\\.webmanifest$|icon(?:/[^/]+)?$|apple-icon(?:/[^/]+)?$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|manifest\\.webmanifest$|icon(?:/[^/]+)?$|apple-icon(?:/[^/]+)?$|opengraph-image(?:/[^/]+)?$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }

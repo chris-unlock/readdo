@@ -1,22 +1,30 @@
 import { LoginForm } from '@/components/LoginForm'
-import type { Metadata } from 'next'
+import { PublicHeader } from '@/components/PublicHeader'
 
-export const metadata: Metadata = {
-  title: 'Sign in — Readdo',
-}
+// Title, description and sharing tags come from the root layout: this is the
+// page a first-time visitor lands on.
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-chrome px-3">
-      <div className="w-full max-w-sm space-y-4 border border-rule bg-paper p-4">
-        <div className="space-y-1">
-          <h1 className="text-xl font-bold tracking-tight">
-            read<span className="text-link">do</span>
-          </h1>
-          <p className="text-muted">A reader that does what you want.</p>
+    <div className="flex min-h-screen flex-col bg-paper text-ink">
+      <PublicHeader link={{ href: '/about', label: 'About' }} />
+      <main className="w-full max-w-2xl px-3 py-8 sm:px-6 sm:py-12">
+        <p className="text-xs font-bold uppercase tracking-wide text-muted">The reader, resurrected.</p>
+        <h1 className="mt-2 text-2xl font-bold leading-tight tracking-tight">
+          <span className="block">Read what you want.</span>{' '}
+          <span className="block">Then be done.</span>
+        </h1>
+        <p className="mt-3 text-[15px] leading-relaxed">
+          An old-school RSS reader for a better relationship with the internet. Follow your favorite
+          sources, read what&rsquo;s new, and get on with your day.
+        </p>
+        <div className="mt-6 max-w-sm">
+          <LoginForm />
         </div>
-        <LoginForm />
-      </div>
+        <p className="mt-8 border-t border-rule pt-4 text-muted">
+          No algorithm. No endless feed. Your interests. Your limits.
+        </p>
+      </main>
     </div>
   )
 }

@@ -1,4 +1,11 @@
 # Readdo worklog
+## 2026-12-04 · Final branding (branch `branding`)
+**Goal.** Tie the product together before submission: sign-in page copy, public About page, caught-up line, favicon and sharing metadata ([plan](docs/plans/2026-12-04_branding.md)).
+**Changes Made.** Sign-in page with header bar, About link, headline and closing line (magic-link form unchanged). Public `/about` with the owner's text and a session-aware way back. "Go **do** something." with a checkmark on the caught-up screen. "About Readdo" in the account menu. Shared `Wordmark` and `PublicHeader`. Root title, description, Open Graph and Twitter tags, generated share image, "rd" icon. Proxy lets `/about` and the share image through.
+**Testing Done.** 266 tests (new proxy cases), lint, production build. Public pages checked on a local production server at 1100 and 375 px.
+**Next Steps.** Owner review, merge to `main`, check the signed-in screens on www.readdo.app.
+**Notes.** The brief's eyebrow and tagline conflict with the UI steering's "no eyebrows, no taglines" rule; the owner's brief wins for the sign-in page. Generated images are regular weight because `next/og` only bundles Geist Regular.
+---
 
 ## 2026-12-03 · Spec 02: private Markdown notes, live
 

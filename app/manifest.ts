@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Readdo',
     short_name: 'Readdo',
-    description: 'A reader that does what you want.',
+    description: 'An old-school RSS reader for a better relationship with the internet.',
     start_url: '/',
     scope: '/',
     display: 'standalone',

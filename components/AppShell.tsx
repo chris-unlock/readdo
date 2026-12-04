@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { SignOutButton } from './SignOutButton'
 import { ShortcutHelp } from './ShortcutHelp'
+import { Wordmark } from './Wordmark'
 
 export type SourceItem = { id: string; title: string; unread: number; failing: boolean }
 
@@ -40,7 +41,7 @@ export function AppShell({
       <header className="border-t-4 border-b border-t-link border-b-rule bg-chrome">
         <div className="flex h-12 items-center justify-between gap-1 px-2 sm:gap-4 sm:px-3">
           <Link href="/" className="focus-ring inline-flex min-h-10 items-center rounded-[2px] text-lg font-bold tracking-tight sm:text-xl">
-            read<span className="text-link">do</span>
+            <Wordmark />
           </Link>
           <nav aria-label="Main" className="flex items-center gap-0.5 whitespace-nowrap lg:hidden">
             <Link href="/" className={`${navLink}${activeClass(pathname === '/')}`} {...current(pathname === '/')}>
@@ -65,6 +66,9 @@ export function AppShell({
             </summary>
             <div className="absolute right-0 z-10 mt-1 min-w-48 border border-rule bg-paper p-2">
               <p className="truncate px-1 pb-1 text-muted md:hidden">{email}</p>
+              <Link href="/about" className="focus-ring flex min-h-10 items-center rounded-[2px] hover:underline">
+                About Readdo
+              </Link>
               <SignOutButton />
             </div>
           </details>
