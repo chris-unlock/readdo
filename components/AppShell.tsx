@@ -42,7 +42,7 @@ export function AppShell({
           <Link href="/" className="focus-ring inline-flex min-h-10 items-center rounded-[2px] text-xl font-bold tracking-tight">
             read<span className="text-link">do</span>
           </Link>
-          <nav aria-label="Main" className="flex items-center gap-1 lg:hidden">
+          <nav aria-label="Main" className="flex items-center gap-0.5 whitespace-nowrap lg:hidden">
             <Link href="/" className={`${navLink}${activeClass(pathname === '/')}`} {...current(pathname === '/')}>
               Unread <Count n={totalUnread} />
             </Link>
@@ -57,7 +57,7 @@ export function AppShell({
               Sources
             </Link>
           </nav>
-          <div className="flex items-center gap-3 text-muted">
+          <div className="hidden items-center gap-3 text-muted sm:flex">
             <span className="hidden max-w-[220px] truncate md:block">{email}</span>
             <ShortcutHelp />
             <SignOutButton />

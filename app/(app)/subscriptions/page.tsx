@@ -1,3 +1,4 @@
+import { SignOutButton } from '@/components/SignOutButton'
 import { createClient } from '@/lib/supabase/server'
 import { getSubscriptions, getEntries, getNoteCountsBySubscription } from '@/lib/db'
 import { AddFeedForm } from '@/components/AddFeedForm'
@@ -58,6 +59,10 @@ export default async function SubscriptionsPage() {
         <OpmlPanel />
         <ExportPanel />
       </section>
+      {/* On phones the top bar has no room for it. */}
+      <p className="border-t border-rule pt-4 text-muted sm:hidden">
+        <SignOutButton />
+      </p>
     </div>
   )
 }
