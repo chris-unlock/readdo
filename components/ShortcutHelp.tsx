@@ -35,7 +35,7 @@ export function ShortcutHelp() {
         onClick={() => dialog.current?.showModal()}
         className="focus-ring inline-flex min-h-10 items-center rounded-[2px] hover:text-ink hover:underline"
       >
-        Keyboard shortcuts <span aria-hidden="true">(?)</span>
+        Keyboard shortcuts
       </button>
       <dialog
         ref={dialog}

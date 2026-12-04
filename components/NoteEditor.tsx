@@ -1,8 +1,43 @@
 'use client'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { NOTE_MAX_LENGTH, noteLength } from '@/lib/notes'
 
 type Renderer = (source: string) => string
+
+const FORMATTING: [string, ReactNode][] = [
+  ['## Heading', <strong key="h">Heading</strong>],
+  ['**bold**', <strong key="b">bold</strong>],
+  ['*italic*', <em key="i">italic</em>],
+  ['- item', 'List item'],
+  ['> quote', 'Quote'],
+  ['`code`', <code key="c">code</code>],
+  ['[text](https://…)', 'Link'],
+  ['Blank line', 'New paragraph'],
+  ['Ctrl+Enter', 'Save'],
+]
+
+/** Collapsed by default; the summary tells the reader the field takes Markdown. */
+function FormattingGuide({ id }: { id: string }) {
+  return (
+    <details className="text-muted">
+      <summary id={id} className="focus-ring inline-flex min-h-10 cursor-pointer items-center rounded-[2px] hover:text-ink hover:underline">
+        Markdown formatting
+      </summary>
+      <table className="mt-1 w-full max-w-md text-ink">
+        <tbody>
+          {FORMATTING.map(([type, result]) => (
+            <tr key={type} className="border-t border-rule">
+              <th scope="row" className="py-1.5 pr-4 text-left font-mono font-normal break-all">
+                {type}
+              </th>
+              <td className="py-1.5">{result}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+  )
+}
 
 type Status =
   | { kind: 'idle' }
@@ -172,6 +207,7 @@ export function NoteEditor({
               }}
               rows={8}
               spellCheck
+              aria-describedby={`${uid}-guide`}
               className="field focus-ring block min-h-48 w-full resize-y py-2"
             />
           </div>
@@ -199,6 +235,7 @@ export function NoteEditor({
               {length.toLocaleString()} / {NOTE_MAX_LENGTH.toLocaleString()}
             </span>
           </div>
+          <FormattingGuide id={`${uid}-guide`} />
         </>
       ) : (
         <>

@@ -17,6 +17,8 @@ import MarkdownIt from 'markdown-it'
 const md = new MarkdownIt({
   html: false,
   linkify: true,
+  // A single Enter starts a new line, as readers expect in a notes box.
+  breaks: true,
   typographer: false,
 })
 

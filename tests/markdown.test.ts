@@ -143,6 +143,10 @@ describe('renderMarkdown: ordinary Markdown', () => {
     expect(html).toContain('<pre><code>')
   })
 
+  it('keeps a single Enter as a line break', () => {
+    expect(renderMarkdown('first line\nsecond line')).toBe('<p>first line<br>\nsecond line</p>\n')
+  })
+
   it('returns an empty string for empty input', () => {
     expect(renderMarkdown('')).toBe('')
   })
