@@ -96,6 +96,8 @@ export function RefreshButton({
       <button
         ref={button}
         data-refresh-button
+        title="Refresh (r)"
+        aria-keyshortcuts="r"
         type="button"
         onClick={refresh}
         disabled={busy}

@@ -22,7 +22,7 @@ export function FailingSourcesNotice({
         href="/subscriptions"
         className="focus-ring inline-flex min-h-10 items-center rounded-[2px] text-link hover:underline"
       >
-        See subscriptions
+        See sources
       </Link>
     </p>
   )

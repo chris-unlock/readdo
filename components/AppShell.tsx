@@ -33,11 +33,11 @@ export function AppShell({
   const totalUnread = sources.reduce((n, s) => n + s.unread, 0)
   const withNotes = pathname === '/read' && params.get('filter') === 'notes'
   const current = (active: boolean) => (active ? { 'aria-current': 'page' as const } : {})
-  const activeClass = (active: boolean) => (active ? ' bg-paper font-bold' : '')
+  const activeClass = (active: boolean) => (active ? ' bg-paper font-bold shadow-[inset_3px_0_0_var(--link)]' : '')
 
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
-      <header className="border-b border-rule bg-chrome">
+      <header className="border-t-4 border-b border-t-link border-b-rule bg-chrome">
         <div className="flex h-12 items-center justify-between gap-4 px-3">
           <Link href="/" className="focus-ring inline-flex min-h-10 items-center rounded-[2px] text-xl font-bold tracking-tight">
             read<span className="text-link">do</span>
@@ -57,11 +57,17 @@ export function AppShell({
               Sources
             </Link>
           </nav>
-          <div className="hidden items-center gap-3 text-muted sm:flex">
-            <span className="hidden max-w-[220px] truncate md:block">{email}</span>
-            <ShortcutHelp />
-            <SignOutButton />
-          </div>
+          <details className="relative">
+            <summary className="focus-ring flex min-h-10 cursor-pointer list-none items-center rounded-[2px] px-1 text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
+              <span className="hidden max-w-[220px] truncate md:inline">{email}</span>
+              <span className="md:hidden">Account</span>
+              <span aria-hidden="true" className="ml-1 text-[10px]">▼</span>
+            </summary>
+            <div className="absolute right-0 z-10 mt-1 min-w-48 border border-rule bg-paper p-2">
+              <p className="truncate px-1 pb-1 text-muted md:hidden">{email}</p>
+              <SignOutButton />
+            </div>
+          </details>
         </div>
       </header>
 
@@ -98,7 +104,7 @@ export function AppShell({
             <div>
               <h2 className="flex min-h-10 items-center justify-between px-2 font-bold">
                 <Link href="/subscriptions" className="focus-ring inline-flex min-h-10 items-center rounded-[2px] hover:underline">
-                  Subscriptions
+                  Sources
                 </Link>
                 <Link
                   href="/subscriptions"
@@ -124,6 +130,9 @@ export function AppShell({
                   )
                 })}
               </ul>
+            </div>
+            <div className="border-t border-rule px-2 pt-2 text-muted">
+              <ShortcutHelp />
             </div>
           </nav>
         </aside>

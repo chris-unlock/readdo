@@ -92,12 +92,12 @@ export function EntryToolbar({
 
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-rule pb-2">
-      <Link href={listHref} onClick={guard} className={navClass}>
+      <Link href={listHref} onClick={guard} title="Back to list (u)" aria-keyshortcuts="u" className={navClass}>
         Back
       </Link>
       <span className="inline-flex">
         {previousHref ? (
-          <Link href={previousHref} onClick={guard} className={navClass}>
+          <Link href={previousHref} onClick={guard} title="Previous (k)" aria-keyshortcuts="k" className={navClass}>
             Previous
           </Link>
         ) : (
@@ -106,7 +106,7 @@ export function EntryToolbar({
           </span>
         )}
         {nextHref ? (
-          <Link href={nextHref} onClick={guard} className={`${navClass} -ml-px`}>
+          <Link href={nextHref} onClick={guard} title="Next (j)" aria-keyshortcuts="j" className={`${navClass} -ml-px`}>
             Next
           </Link>
         ) : (
@@ -120,11 +120,13 @@ export function EntryToolbar({
         type="button"
         onClick={() => void markReadAndNext()}
         disabled={advancing}
+        title="Mark read and open the next unread (n)"
+        aria-keyshortcuts="n"
         className="btn btn-primary focus-ring"
       >
         {nextUnreadHref ? 'Mark read and next' : 'Mark read and finish'}
       </button>
-      <a href={originalUrl} target="_blank" rel="noopener noreferrer" className={navClass}>
+      <a href={originalUrl} target="_blank" rel="noopener noreferrer" title="View original (v)" aria-keyshortcuts="v" className={navClass}>
         View original
       </a>
       <span role="status" className="text-danger">

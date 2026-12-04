@@ -1,3 +1,4 @@
+import { displaySourceTitle } from '@/lib/source-title'
 import { createClient } from '@/lib/supabase/server'
 import { cookies } from 'next/headers'
 import { getEntries } from '@/lib/db'
@@ -20,7 +21,7 @@ export async function generateMetadata({
   // RLS limits this to the caller's own subscriptions.
   const { data: sub } = await supabase
     .from('subscriptions')
-    .select('title')
+    .select('title, site_url, feed_url')
     .eq('id', id)
     .single()
   return { title: sub?.title ? `${sub.title} — Readdo` : 'Readdo' }
@@ -55,7 +56,7 @@ export default async function SubscriptionPage({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <h1 className="text-lg font-bold break-words">
-            {sub.title} {unreadCount > 0 && <span className="font-normal text-muted">({unreadCount})</span>}
+            {displaySourceTitle(sub.title, sub.site_url, sub.feed_url)} {unreadCount > 0 && <span className="font-normal text-muted">({unreadCount})</span>}
           </h1>
           {sub.site_url && (
             <a

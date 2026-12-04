@@ -6,7 +6,7 @@ import type { OpmlImportSummary, OpmlResult, OpmlResultStatus } from '@/lib/opml
 
 const STATUS_LABEL: Record<OpmlResultStatus, string> = {
   added: 'Added',
-  already_subscribed: 'Already subscribed',
+  already_subscribed: 'Already added',
   failed: 'Failed',
   skipped: 'Skipped',
   not_attempted: 'Not attempted',
@@ -23,7 +23,7 @@ const STATUS_CLASS: Record<OpmlResultStatus, string> = {
 function summaryText(s: OpmlImportSummary): string {
   const parts = [
     s.added && `${s.added} added`,
-    s.already_subscribed && `${s.already_subscribed} already subscribed`,
+    s.already_subscribed && `${s.already_subscribed} already added`,
     s.failed && `${s.failed} failed`,
     s.skipped && `${s.skipped} skipped`,
     s.not_attempted && `${s.not_attempted} not attempted`,
@@ -68,31 +68,22 @@ export function OpmlPanel() {
 
   return (
     <div className="space-y-2">
-      <form onSubmit={handleImport} className="space-y-1">
+      <form onSubmit={handleImport} className="space-y-2">
         <label htmlFor={inputId} className="block">
-          OPML file
+          Import an OPML file
         </label>
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            id={inputId}
-            ref={fileRef}
-            type="file"
-            name="file"
-            accept=".opml,.xml,text/x-opml,text/xml,application/xml"
-            onChange={(e) => setHasFile(Boolean(e.target.files?.length))}
-            className="focus-ring min-h-10 min-w-0 max-w-full flex-1 rounded-[2px] text-muted file:mr-2 file:min-h-10 file:rounded-[2px] file:border file:border-solid file:border-rule file:bg-paper file:px-3 file:text-[13px] file:text-ink hover:file:bg-chrome"
-          />
-          <button type="submit" disabled={running || !hasFile} className="btn btn-primary focus-ring">
-            {running ? 'Importing…' : 'Import'}
-          </button>
-          <a
-            href="/api/opml"
-            download="readdo-subscriptions.opml"
-            className="focus-ring inline-flex min-h-10 items-center rounded-[2px] text-link hover:underline"
-          >
-            Export subscriptions (OPML)
-          </a>
-        </div>
+        <input
+          id={inputId}
+          ref={fileRef}
+          type="file"
+          name="file"
+          accept=".opml,.xml,text/x-opml,text/xml,application/xml"
+          onChange={(e) => setHasFile(Boolean(e.target.files?.length))}
+          className="focus-ring block min-h-10 w-full rounded-[2px] text-muted file:mr-2 file:min-h-10 file:rounded-[2px] file:border file:border-solid file:border-field-border file:bg-paper file:px-3 file:text-[13px] file:text-ink hover:file:bg-chrome"
+        />
+        <button type="submit" disabled={running || !hasFile} className="btn btn-primary focus-ring">
+          {running ? 'Importing…' : 'Import'}
+        </button>
       </form>
 
       <div role="status" aria-live="polite" className="space-y-1">

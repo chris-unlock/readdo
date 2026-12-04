@@ -72,7 +72,7 @@ export function AddFeedForm() {
           className="field focus-ring min-w-0 flex-1 placeholder:text-muted"
         />
         <button type="submit" disabled={busy} className="btn btn-primary focus-ring">
-          {busy ? 'Adding…' : 'Add feed'}
+          {busy ? 'Adding…' : 'Add source'}
         </button>
       </div>
       {/* Always rendered so screen readers announce changes to it. */}

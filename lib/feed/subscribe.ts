@@ -13,7 +13,7 @@ export type SubscribeOutcome =
   | { ok: true; subscription: SubRow; entryCount: number }
   | { ok: false; status: 400 | 409 | 500; error: string }
 
-const ALREADY_SUBSCRIBED = 'You are already subscribed to this feed.'
+const ALREADY_SUBSCRIBED = 'That source is already in your list.'
 
 /**
  * Compare against the caller's existing feed URLs in canonical form. Rows saved

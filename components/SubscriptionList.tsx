@@ -1,5 +1,7 @@
 'use client'
 
+import { displaySourceTitle } from '@/lib/source-title'
+
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTransition } from 'react'
@@ -26,14 +28,14 @@ export function SubscriptionList({
     // Never do that without telling the reader.
     if (noteCounts === null) {
       const ok = window.confirm(
-        `Unsubscribe from "${sub.title}"? We could not check whether you have notes on its entries. Unsubscribing deletes the entries and any notes on them.`
+        `Remove "${sub.title}"? We could not check whether you have notes on its items. Removing a source deletes its items and any notes on them.`
       )
       if (!ok) return
     } else {
       const notes = noteCounts[sub.id] ?? 0
       if (notes > 0) {
         const ok = window.confirm(
-          `Unsubscribe from "${sub.title}"? This also deletes ${notes} ${
+          `Remove "${sub.title}"? This also deletes ${notes} ${
             notes === 1 ? 'note' : 'notes'
           } you wrote on its entries. This cannot be undone.`
         )
@@ -55,7 +57,7 @@ export function SubscriptionList({
                 href={`/subscriptions/${sub.id}`}
                 className="focus-ring inline-flex min-h-10 items-center gap-1 rounded-[2px] text-link hover:underline"
               >
-                <span className="break-words [overflow-wrap:anywhere]">{sub.title}</span>
+                <span className="break-words [overflow-wrap:anywhere]">{displaySourceTitle(sub.title, sub.site_url, sub.feed_url)}</span>
                 {unread > 0 && <span className="shrink-0 font-bold text-ink">({unread})</span>}
               </Link>
               <p className="break-all text-muted">{sub.feed_url}</p>
@@ -67,7 +69,7 @@ export function SubscriptionList({
               disabled={isPending}
               className="focus-ring inline-flex min-h-10 shrink-0 items-center rounded-[2px] px-1 text-danger hover:underline disabled:opacity-50"
             >
-              Unsubscribe
+              Remove
             </button>
           </li>
         )

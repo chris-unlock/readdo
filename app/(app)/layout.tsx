@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { getSubscriptions, getUnreadCounts } from '@/lib/db'
 import { AppShell, type SourceItem } from '@/components/AppShell'
+import { displaySourceTitle } from '@/lib/source-title'
 
 export default async function AppLayout({
   children,
@@ -23,7 +24,7 @@ export default async function AppLayout({
   ])
   const sources: SourceItem[] = subscriptions.map((s) => ({
     id: s.id,
-    title: s.title,
+    title: displaySourceTitle(s.title, s.site_url, s.feed_url),
     unread: counts[s.id] ?? 0,
     failing: Boolean(s.last_error),
   }))

@@ -26,7 +26,7 @@ export function ReadCheckbox({
 }) {
   return (
     <span className="inline-flex items-center gap-2">
-      <label className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 text-muted select-none">
+      <label title="Read / unread (m)" className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 text-muted select-none">
         <input
           type="checkbox"
           checked={read}

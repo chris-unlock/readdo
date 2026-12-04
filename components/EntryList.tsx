@@ -193,7 +193,7 @@ function EntryRow({
   return (
     <div
       onFocus={onFocus}
-      className={`flex items-start gap-3 border-b border-rule border-l-4 px-2 py-1.5 sm:items-center ${
+      className={`flex items-start gap-3 border-b border-rule border-l-4 px-2 py-1 sm:items-center sm:py-0 ${
         selected ? 'border-l-select-bar bg-select' : 'border-l-transparent hover:bg-chrome'
       }`}
     >

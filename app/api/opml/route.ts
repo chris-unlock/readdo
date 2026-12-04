@@ -35,7 +35,7 @@ export async function GET() {
       },
     })
   } catch {
-    return json({ error: 'Could not load your subscriptions.' }, 500)
+    return json({ error: 'Could not load your sources.' }, 500)
   }
 }
 
@@ -115,7 +115,7 @@ export async function POST(request: Request) {
   try {
     existing = ((await getSubscriptions(supabase)) ?? []).map((s) => s.feed_url)
   } catch {
-    return json({ error: 'Could not load your subscriptions.' }, 500)
+    return json({ error: 'Could not load your sources.' }, 500)
   }
 
   const results = await importOpmlFeeds(parsed, existing, async (url) => {

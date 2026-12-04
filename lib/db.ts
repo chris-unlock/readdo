@@ -2,6 +2,7 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from './supabase/types'
+import { displaySourceTitle } from './source-title'
 import { DEFAULT_SORT, type SortOrder } from './sort'
 
 type Client = SupabaseClient<Database>
@@ -75,7 +76,7 @@ export async function getEntries(
     .from('feed_entries')
     .select(`
       *,
-      subscriptions!inner ( title ),
+      subscriptions!inner ( title, site_url, feed_url ),
       read_states ( entry_id )
     `)
     .order('published_at', { ascending })
@@ -96,7 +97,7 @@ export async function getEntries(
 
   const rows = (data ?? []).map((row: any) => ({
     ...row,
-    subscription_title: row.subscriptions?.title ?? '',
+    subscription_title: displaySourceTitle(row.subscriptions?.title ?? '', row.subscriptions?.site_url, row.subscriptions?.feed_url),
     is_read: Array.isArray(row.read_states) && row.read_states.length > 0,
     // remove joined tables from the flat object
     subscriptions: undefined,
@@ -115,7 +116,7 @@ export async function getEntry(
     .from('feed_entries')
     .select(`
       *,
-      subscriptions!inner ( title ),
+      subscriptions!inner ( title, site_url, feed_url ),
       read_states ( entry_id )
     `)
     .eq('id', id)
@@ -125,7 +126,7 @@ export async function getEntry(
 
   return {
     ...(data as any),
-    subscription_title: (data as any).subscriptions?.title ?? '',
+    subscription_title: displaySourceTitle((data as any).subscriptions?.title ?? '', (data as any).subscriptions?.site_url, (data as any).subscriptions?.feed_url),
     is_read:
       Array.isArray((data as any).read_states) &&
       (data as any).read_states.length > 0,
@@ -473,7 +474,7 @@ export type ListedEntry = EntryWithReadState & {
 }
 
 type JoinedEntryRow = Database['public']['Tables']['feed_entries']['Row'] & {
-  subscriptions?: { title?: string } | null
+  subscriptions?: { title?: string; site_url?: string | null; feed_url?: string | null } | null
   read_states?: unknown[] | null
   notes?: unknown[] | null
 }
@@ -482,7 +483,7 @@ function toListedEntry(row: JoinedEntryRow, sortAt: string): ListedEntry {
   const { subscriptions, read_states, notes, ...entry } = row
   return {
     ...entry,
-    subscription_title: subscriptions?.title ?? '',
+    subscription_title: displaySourceTitle(subscriptions?.title ?? '', subscriptions?.site_url, subscriptions?.feed_url),
     is_read: Array.isArray(read_states) && read_states.length > 0,
     has_note: Array.isArray(notes) && notes.length > 0,
     sort_at: sortAt,
@@ -506,7 +507,7 @@ export async function getReadEntries(supabase: Client): Promise<ListedEntry[]> {
     .from('read_states')
     .select(
       `read_at,
-       feed_entries!inner ( *, subscriptions!inner ( title ), notes ( entry_id ) )`
+       feed_entries!inner ( *, subscriptions!inner ( title, site_url, feed_url ), notes ( entry_id ) )`
     )
     .eq('user_id', user.id)
 
@@ -528,7 +529,7 @@ export async function getEntriesWithNotes(supabase: Client): Promise<ListedEntry
     .from('notes')
     .select(
       `updated_at,
-       feed_entries!inner ( *, subscriptions!inner ( title ), read_states ( entry_id ) )`
+       feed_entries!inner ( *, subscriptions!inner ( title, site_url, feed_url ), read_states ( entry_id ) )`
     )
     .eq('user_id', user.id)
 
