@@ -27,8 +27,8 @@ export default async function AboutPage() {
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
       <PublicHeader link={back} />
-      <main className="w-full px-3 py-8 sm:px-6 sm:py-12">
-        <article className="article-body">
+      <main className="w-full px-3 py-8 sm:px-6 sm:py-16 lg:py-24">
+        <article className="article-body mx-auto">
           <h1 className="text-2xl font-bold leading-tight tracking-tight mt-0 mb-4">
             Bringing a little of the old internet back.
           </h1>
