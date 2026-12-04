@@ -140,7 +140,7 @@ Readdo was built with Kiro, and the `.kiro/` directory is committed at the repos
   - `related-tests.json` runs the tests that import a feed or API file after the agent saves it.
   - `migration-saved.json` restates the migration rules when the agent saves a migration.
 - **Review agent.** `.kiro/agents/readdo-reviewer.md` is read-only. Before deploy, reviews found signed-out API calls redirected to the login page, one feed addable twice, unread items lost past 1,000 rows, controls below the 40 px tap target, and shortcuts that could discard an unsaved note (`docs/reviews/`, `docs/plans/`).
-- **MCP** (`.kiro/settings/mcp.json`). Playwright measured the hosted app at phone and desktop widths and ran the keyboard pass. Mobbin supplied layout references for the redesign.
+- **MCP** (`.kiro/settings/mcp.json`). Playwright measured the hosted app at phone and desktop widths and ran the keyboard pass. Mobbin, installed as a Kiro Power, supplied layout references for the redesign.
 - **Plans and worklog.** `docs/plans/` holds one dated plan per piece of work with decisions, verification and status; `WORKLOG.md` records each session, with a retro when something went wrong.
 
 Kiro limits we hit: file-save hooks fire only on the agent's own edits, new manual hooks don't exist in Kiro IDE 1.x (hence the manual steering file), and the guard matches command text, so it also blocks harmless mentions of protected phrases.

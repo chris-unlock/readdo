@@ -72,7 +72,7 @@ The specs kept the work pointed at the PRD. Ideas that came up mid-build, such a
 
 **Parallel agents, with ownership.** Spec 03 ran as six sub-agents at once (refresh, discovery, OPML, queue controls, the installable app, documentation), each owning a fixed set of files, while the orchestrating agent integrated, ran the full checks and committed.
 
-**MCP for verification and research.** The Playwright MCP measured the live site at phone and desktop widths and ran the keyboard check. It found undersized controls and page titles that an edit had left blank. The Mobbin MCP supplied layout references for the redesign.
+**MCP for verification and research.** The Playwright MCP measured the live site at phone and desktop widths and ran the keyboard check. It found undersized controls and page titles that an edit had left blank. The Mobbin MCP, installed as a Kiro Power, supplied layout references for the redesign.
 
 **A written record across sessions.** `docs/plans/` and `WORKLOG.md` record goals, decisions, verification and retros. That let the work move from an early Kiro CLI build into the IDE without losing context. The retros changed later behaviour, for example "deploy a preview after a major dependency bump" after a library failed only on Vercel.
 
