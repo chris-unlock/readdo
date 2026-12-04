@@ -54,7 +54,7 @@ Live on https://www.readdo.app:
 
 ## How we used Kiro
 
-Kiro did the product engineering: it turned a product brief into specs, chose the architecture, wrote the code and tests, and kept a written record. The brief was a PRD and a product-context note written in a separate planning session before the Kiro work began. Everything Kiro produced is in the repository.
+Kiro did the product engineering: it turned a product brief into specs, chose the architecture, wrote the code and tests, and kept a written record. The brief was a PRD and a product-context note that set out Chris's own ideas for the product, why it is worth building and what it must never become, written before the Kiro work began. Everything Kiro produced is in the repository.
 
 **Specs, requirements first.** There is one spec per increment, each moving from requirements to design to tasks:
 
@@ -160,5 +160,6 @@ Record the hosted app at www.readdo.app. Use only original Readdo screens, the d
 
 - Choose the judge sign-in method (self-serve magic link, or a pre-made account) and fill in the Judge access template.
 - Choose the two demo feeds the project has permission to show, plus one unavailable feed for the failure demo.
-- Confirm who ran which sessions, so the "How we used Kiro" section is exact. The records say spec 01 code came from a Kiro CLI build and the PRD and context drafts came from a separate Codex planning session.
+- Judge access: judges sign in with any email address (magic link). No shared account is needed.
+- Demo feed: decide which feed appears in the video (see the plan's submission notes).
 - Move or delete each "Pending spec 03" block after the T8 walkthrough, and update test counts from the final worklog entry.
