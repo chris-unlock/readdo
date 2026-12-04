@@ -3,8 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { isShortcutEvent } from '@/lib/keys'
-import { sendReadToggle, toggleFailedMessage } from '@/lib/read-toggle'
+import { confirmLeaveWithUnsavedNote, isShortcutEvent } from '@/lib/keys'
 import { useReadState } from './useReadState'
 import { ReadCheckbox } from './MarkReadButton'
 
@@ -32,21 +31,19 @@ export function EntryToolbar({
   originalUrl: string
 }) {
   const router = useRouter()
-  const { read, toggle, message } = useReadState(entryId, isRead)
+  const { read, toggle, markRead, message } = useReadState(entryId, isRead)
   const [advanceMessage, setAdvanceMessage] = useState('')
   const [advancing, setAdvancing] = useState(false)
 
   async function markReadAndNext() {
-    if (advancing) return
+    if (advancing || !confirmLeaveWithUnsavedNote()) return
     setAdvancing(true)
     setAdvanceMessage('')
-    if (!read) {
-      const result = await sendReadToggle(entryId, false)
-      if (!result.ok) {
-        setAdvanceMessage(toggleFailedMessage(true))
-        setAdvancing(false)
-        return
-      }
+    // Waits for any read / unread request in flight, so the two never race.
+    if (!(await markRead())) {
+      setAdvanceMessage('Could not mark as read. Try again.')
+      setAdvancing(false)
+      return
     }
     router.push(nextUnreadHref ?? '/')
     router.refresh()
@@ -58,7 +55,7 @@ export function EntryToolbar({
       const go = (href: string | null) => {
         if (!href) return
         e.preventDefault()
-        router.push(href)
+        if (confirmLeaveWithUnsavedNote()) router.push(href)
       }
       switch (e.key) {
         case 'j':
@@ -89,15 +86,18 @@ export function EntryToolbar({
   })
 
   const navClass = 'btn focus-ring'
+  const guard = (e: React.MouseEvent) => {
+    if (!confirmLeaveWithUnsavedNote()) e.preventDefault()
+  }
 
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-rule pb-2">
-      <Link href={listHref} className={navClass}>
+      <Link href={listHref} onClick={guard} className={navClass}>
         Back
       </Link>
       <span className="inline-flex">
         {previousHref ? (
-          <Link href={previousHref} className={navClass}>
+          <Link href={previousHref} onClick={guard} className={navClass}>
             Previous
           </Link>
         ) : (
@@ -106,7 +106,7 @@ export function EntryToolbar({
           </span>
         )}
         {nextHref ? (
-          <Link href={nextHref} className={`${navClass} -ml-px`}>
+          <Link href={nextHref} onClick={guard} className={`${navClass} -ml-px`}>
             Next
           </Link>
         ) : (

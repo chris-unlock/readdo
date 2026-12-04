@@ -145,7 +145,7 @@ export function NoteEditor({
   }
 
   return (
-    <section aria-labelledby={`${uid}-heading`} className="mt-8 space-y-2 border-t border-rule pt-4">
+    <section aria-labelledby={`${uid}-heading`} data-unsaved-note={editing && dirty ? "true" : undefined} className="mt-8 space-y-2 border-t border-rule pt-4">
       <h2 id={`${uid}-heading`} className="text-lg font-bold">
         Note
       </h2>

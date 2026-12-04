@@ -138,12 +138,17 @@ export async function getEntry(
 
 /** Unread entries per subscription id, counted in the database (anti-join), paged past 1,000 rows. */
 export async function getUnreadCounts(supabase: Client): Promise<Record<string, number>> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) throw new Error('Not authenticated')
   const counts: Record<string, number> = {}
   const page = 1000
   for (let from = 0; ; from += page) {
     const { data, error } = await supabase
       .from('feed_entries')
       .select('id, subscription_id, read_states ( entry_id )')
+      .eq('user_id', user.id)
       .is('read_states', null)
       .order('id', { ascending: true })
       .range(from, from + page - 1)
@@ -210,7 +215,34 @@ export async function getNextUnreadEntryId(
     list: { kind: 'queue' },
     order,
   })
-  return nextId
+  if (nextId) return nextId
+  // Nothing after this entry: go back to the top of the queue, so "finish"
+  // only appears when no other unread entry is left anywhere.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) throw new Error('Not authenticated')
+  // Only for the caller's own entry: another user's id gets nothing.
+  const { data: own, error: ownError } = await supabase
+    .from('feed_entries')
+    .select('id')
+    .eq('user_id', user.id)
+    .eq('id', entryId)
+    .maybeSingle()
+  if (ownError) throw new Error(ownError.message)
+  if (!own) return null
+  const ascending = (order ?? DEFAULT_SORT) === 'oldest'
+  const { data, error } = await supabase
+    .from('feed_entries')
+    .select('id, read_states ( entry_id )')
+    .eq('user_id', user.id)
+    .is('read_states', null)
+    .neq('id', entryId)
+    .order('published_at', { ascending })
+    .order('id', { ascending })
+    .limit(1)
+  if (error) throw new Error(error.message)
+  return data?.[0]?.id ?? null
 }
 
 /** Neighbours by position in a list that is already loaded (Read page lists). */

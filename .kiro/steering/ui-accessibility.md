@@ -17,11 +17,11 @@ Readdo should feel quiet and quick. The reasoning is in `docs/drafts/readdo-prod
 ## Accessibility
 
 - Native elements: `<button>` for actions, `<a>` / `Link` for navigation. Everything works with Tab, Enter and Space.
-- Visible focus on every control: `focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 dark:focus-visible:ring-zinc-100`.
+- Visible focus on every control: the `focus-ring` class from `app/globals.css`.
 - Inputs have a visible `<label>`; hints are linked with `aria-describedby`.
 - Results of actions (refresh, mark read, import, save) are announced in an always-rendered `role="status"` element, without moving focus. No toasts or modals that steal focus; `window.confirm` is acceptable for destructive or bulk actions.
 - Tap targets at least 40 px tall (`min-h-10`). Layout works at 375 px with no horizontal scrolling; long URLs and titles wrap (`break-words`, `break-all` or `overflow-wrap:anywhere`).
-- Text contrast at least 4.5:1 in light and dark mode. Prefer zinc-500 or darker for body text on white.
+- Text contrast at least 4.5:1 in light and dark mode; input borders (`--field-border`) at least 3:1. Use the colour tokens (`text-ink`, `text-muted`, `text-link`, `text-read`), which are checked in both modes.
 
 ## Visual direction (owner, 2026-12-03)
 
@@ -33,4 +33,4 @@ An updated throwback to classic feed readers: evocative of that era, never a Goo
 
 ## Style
 
-Tailwind with the zinc palette, matching existing components. Server components by default; `'use client'` only for interaction. Times the reader sees use their own time zone (`components/LocalTime.tsx`), not the server's.
+Tailwind with the tokens and component classes in `app/globals.css` (`bg-paper`, `bg-chrome`, `border-rule`, `.btn`, `.btn-primary`, `.field`, `.article-body`); no zinc palette, `dark:` overrides, pills or shadows. The root font size stays 16 px so `min-h-10` is 40 px; text is 14 px on `body`. Server components by default; `'use client'` only for interaction. Times the reader sees use their own time zone (`components/LocalTime.tsx`), not the server's.

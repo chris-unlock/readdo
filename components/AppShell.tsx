@@ -39,7 +39,7 @@ export function AppShell({
     <div className="flex min-h-screen flex-col bg-paper text-ink">
       <header className="border-b border-rule bg-chrome">
         <div className="flex h-12 items-center justify-between gap-4 px-3">
-          <Link href="/" className="focus-ring rounded-[2px] text-xl font-bold tracking-tight">
+          <Link href="/" className="focus-ring inline-flex min-h-10 items-center rounded-[2px] text-xl font-bold tracking-tight">
             read<span className="text-link">do</span>
           </Link>
           <nav aria-label="Main" className="flex items-center gap-1 lg:hidden">
@@ -97,12 +97,12 @@ export function AppShell({
 
             <div>
               <h2 className="flex min-h-10 items-center justify-between px-2 font-bold">
-                <Link href="/subscriptions" className="focus-ring rounded-[2px] hover:underline">
+                <Link href="/subscriptions" className="focus-ring inline-flex min-h-10 items-center rounded-[2px] hover:underline">
                   Subscriptions
                 </Link>
                 <Link
                   href="/subscriptions"
-                  className="focus-ring rounded-[2px] font-normal text-link hover:underline"
+                  className="focus-ring inline-flex min-h-10 items-center rounded-[2px] font-normal text-link hover:underline"
                 >
                   Add
                 </Link>

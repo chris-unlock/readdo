@@ -130,8 +130,9 @@ describe.skipIf(!enabled)('next / previous entry ownership (local stack)', () =>
     expect(
       await getAdjacentEntryIds(as(b), b.entryIds[2], { list: { kind: 'queue' }, order: 'oldest' })
     ).toEqual({ previousId: b.entryIds[0], nextId: b.entryIds[3] })
-    expect(await getNextUnreadEntryId(as(b), b.entryIds[0], 'newest')).toBeNull()
-    expect(await getNextUnreadEntryId(as(b), b.entryIds[3], 'oldest')).toBeNull()
+    // At the end of the list, next unread wraps to the top of the queue.
+    expect(await getNextUnreadEntryId(as(b), b.entryIds[0], 'newest')).toBe(b.entryIds[3])
+    expect(await getNextUnreadEntryId(as(b), b.entryIds[3], 'oldest')).toBe(b.entryIds[0])
   })
 
   it('source neighbours include read entries and only B’s own', async () => {

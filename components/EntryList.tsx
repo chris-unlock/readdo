@@ -49,11 +49,14 @@ export function EntryList({
   entries,
   from,
   showSource = true,
+  dayHeadings = true,
 }: {
   entries: Entry[]
   /** List context for the entry page's next / previous: queue | source:<id> | read | notes. */
   from: string
   showSource?: boolean
+  /** Day headings follow publish dates, so only lists sorted by publish date use them. */
+  dayHeadings?: boolean
 }) {
   const router = useRouter()
   const inBrowser = useInBrowser()
@@ -114,7 +117,7 @@ export function EntryList({
   const now = new Date()
   // The day heading shown above each row, or null when it continues the same day.
   const headings = rows.map((entry, i) => {
-    if (!inBrowser) return null
+    if (!inBrowser || !dayHeadings) return null
     const d = new Date(entry.published_at)
     const prev = i > 0 ? new Date(rows[i - 1].published_at) : null
     return prev && dayKey(prev) === dayKey(d) ? null : dayLabel(d, now)
@@ -137,7 +140,7 @@ export function EntryList({
               href={hrefFor(entry.id)}
               selected={i === selected}
               showSource={showSource}
-              time={inBrowser ? date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : ''}
+              time={!inBrowser ? '' : dayHeadings ? date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
               titleRef={(el) => {
                 titleRefs.current[entry.id] = el
               }}
@@ -201,7 +204,7 @@ function EntryRow({
         <Link
           ref={titleRef}
           href={href}
-          className="focus-ring block min-w-0 rounded-[2px] py-1 sm:flex-1 sm:truncate"
+          className="focus-ring block min-h-10 min-w-0 rounded-[2px] py-2.5 sm:flex-1 sm:truncate"
         >
           <span className={read ? 'text-read' : 'font-bold text-link'}>{entry.title}</span>
           {text && <span className="hidden text-muted sm:inline"> – {text}</span>}

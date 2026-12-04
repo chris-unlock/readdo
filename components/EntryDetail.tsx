@@ -14,7 +14,7 @@ export function EntryDetail({
           href={originalLink}
           target="_blank"
           rel="noopener noreferrer"
-          className="btn btn-primary focus-ring"
+          className="btn btn-primary focus-ring whitespace-normal break-words text-left"
         >
           Read at {sourceTitle}
         </a>

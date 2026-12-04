@@ -42,7 +42,7 @@ export default async function ReadPage({
       {entries.length === 0 ? (
         <p className="py-8 text-muted">{withNotes ? 'No notes yet.' : 'Nothing read yet.'}</p>
       ) : (
-        <EntryList entries={entries} from={withNotes ? 'notes' : 'read'} />
+        <EntryList entries={entries} from={withNotes ? 'notes' : 'read'} dayHeadings={false} />
       )}
     </div>
   )

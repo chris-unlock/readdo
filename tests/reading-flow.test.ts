@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { JSDOM } from 'jsdom'
-import { isShortcutEvent, isTypingTarget } from '@/lib/keys'
+import { confirmLeaveWithUnsavedNote, isShortcutEvent, isTypingTarget } from '@/lib/keys'
 import { sendReadToggle } from '@/lib/read-toggle'
 
 // REQ-KB-3: single-key shortcuts must never fire while typing a note.
@@ -24,6 +24,32 @@ describe('keyboard shortcuts ignore typing and modified keys', () => {
 
   it.each(['ctrlKey', 'metaKey', 'altKey', 'defaultPrevented'] as const)('ignores keys with %s', (flag) => {
     expect(isShortcutEvent({ ...plain, [flag]: true, target: document.body })).toBe(false)
+  })
+
+  it('keeps shortcuts working after clicking a read checkbox or a button', () => {
+    const { document: d } = new JSDOM('<input type="checkbox" id="c"><button id="b">x</button>').window
+    expect(isShortcutEvent({ ...plain, target: d.getElementById('c') })).toBe(true)
+    expect(isShortcutEvent({ ...plain, target: d.getElementById('b') })).toBe(true)
+  })
+
+  it('ignores page shortcuts while the help dialog is open', () => {
+    const { document: d } = new JSDOM('<dialog open><p id="p">help</p></dialog>').window
+    expect(isShortcutEvent({ ...plain, target: d.body })).toBe(false)
+  })
+})
+
+// Data loss: client navigation skips beforeunload, so a note being edited must be confirmed away.
+describe('leaving the entry page with an unsaved note', () => {
+  it('asks only when a note has unsaved changes, and stays when the reader cancels', () => {
+    const confirm = vi.fn(() => false)
+    vi.stubGlobal('window', { confirm })
+    const clean = new JSDOM('<section></section>').window.document
+    const dirty = new JSDOM('<section data-unsaved-note="true"></section>').window.document
+    expect(confirmLeaveWithUnsavedNote(clean)).toBe(true)
+    expect(confirm).not.toHaveBeenCalled()
+    expect(confirmLeaveWithUnsavedNote(dirty)).toBe(false)
+    expect(confirm).toHaveBeenCalledWith('Discard your unsaved note?')
+    vi.unstubAllGlobals()
   })
 })
 

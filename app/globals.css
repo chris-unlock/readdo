@@ -12,6 +12,7 @@
   --muted: #5f5f5f;
   --chrome: #f0f0f0;
   --rule: #c8c8c8;
+  --field-border: #8a8a8a;
   --link: #2251a3;
   --read: #5f5f5f;
   --select: #fff6c7;
@@ -27,6 +28,7 @@
     --muted: #a6a6a6;
     --chrome: #222222;
     --rule: #3c3c3c;
+    --field-border: #7a7a7a;
     --link: #8db2f5;
     --read: #a0a0a0;
     --select: #36301a;
@@ -42,6 +44,7 @@
   --color-muted: var(--muted);
   --color-chrome: var(--chrome);
   --color-rule: var(--rule);
+  --color-field-border: var(--field-border);
   --color-link: var(--link);
   --color-read: var(--read);
   --color-select: var(--select);
@@ -53,11 +56,9 @@
   --font-sans: "Helvetica Neue", Helvetica, Arial, "Segoe UI", system-ui, sans-serif;
 }
 
-html {
-  font-size: 14px;
-}
-
+/* Root stays 16 px so rem-based minimums (min-h-10 = 40 px) hold; text is 14 px. */
 body {
+  font-size: 14px;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -96,7 +97,7 @@ body {
   .field {
     min-height: 2.5rem;
     padding: 0 0.625rem;
-    border: 1px solid var(--rule);
+    border: 1px solid var(--field-border);
     border-radius: 2px;
     background: var(--paper);
     color: var(--ink);
