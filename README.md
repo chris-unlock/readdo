@@ -143,6 +143,8 @@ Readdo was built with Kiro, and the `.kiro/` directory is committed at the repos
 - **MCP** (`.kiro/settings/mcp.json`). Playwright measured the hosted app at phone and desktop widths and ran the keyboard pass. Mobbin, installed as a Kiro Power, supplied layout references for the redesign.
 - **Plans and worklog.** `docs/plans/` holds one dated plan per piece of work with decisions, verification and status; `WORKLOG.md` records each session, with a retro when something went wrong.
 
+Long sessions held up without noticeable degradation. Sub-agents and the reviewer ran in fresh contexts and reported back briefly, steering loaded only when its files were in play, Kiro compacts long sessions, and decisions lived in specs, plans and the worklog rather than only in the conversation.
+
 Kiro limits we hit: file-save hooks fire only on the agent's own edits, new manual hooks don't exist in Kiro IDE 1.x (hence the manual steering file), and the guard matches command text, so it also blocks harmless mentions of protected phrases.
 
 ## License

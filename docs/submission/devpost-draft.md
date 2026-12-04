@@ -76,6 +76,8 @@ The specs kept the work pointed at the PRD. Ideas that came up mid-build, such a
 
 **A written record across sessions.** `docs/plans/` and `WORKLOG.md` record goals, decisions, verification and retros. That let the work move from an early Kiro CLI build into the IDE without losing context. The retros changed later behaviour, for example "deploy a preview after a major dependency bump" after a library failed only on Vercel.
 
+**Long sessions held up.** Much of this build ran in one long Kiro session, and it didn't noticeably degrade. Some of that is how the work was set up: sub-agents and the reviewer ran in fresh contexts and reported back briefly, steering loaded only when its files were in play, Kiro compacts long sessions, and decisions lived in specs, plans and the worklog rather than only in the conversation.
+
 **Models.** Kiro's automatic model selection was competent from the start. Things moved noticeably faster after Chris switched to Claude Opus, the model he works with most.
 
 **What we'd tell other teams.** Kiro's strength here was structure rather than any single feature: brief, specs, steering, hooks and review together kept a fast, multi-agent build aligned with decisions a person had made. With a more established workflow and more Kiro experience, we expect that to compound.
