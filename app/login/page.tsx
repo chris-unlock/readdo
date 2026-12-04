@@ -8,7 +8,7 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
       <PublicHeader link={{ href: '/about', label: 'About' }} />
-      <main className="w-full max-w-2xl px-3 py-8 sm:px-6 sm:py-12">
+      <main className="mx-auto w-full max-w-2xl px-3 py-8 sm:px-6 sm:py-16 lg:py-24">
         <p className="text-xs font-bold uppercase tracking-wide text-muted">The reader, resurrected.</p>
         <h1 className="mt-2 text-2xl font-bold leading-tight tracking-tight">
           <span className="block">Read what you want.</span>{' '}

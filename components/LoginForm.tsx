@@ -62,7 +62,7 @@ export function LoginForm() {
 
       {error && <p role="alert" className="text-danger">{error}</p>}
 
-      <button type="submit" disabled={loading} className="btn btn-primary focus-ring w-full">
+      <button type="submit" disabled={loading} className="btn btn-primary focus-ring w-full border-link bg-[color-mix(in_srgb,var(--link)_10%,var(--paper))] text-link hover:bg-[color-mix(in_srgb,var(--link)_18%,var(--paper))]">
         {loading ? 'Sending…' : 'Send sign-in link'}
       </button>
     </form>
