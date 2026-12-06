@@ -14,6 +14,7 @@ Sign-in links sometimes fail on iPhones. Likely cause: the Mail app or a link sc
 - After sending, the sign-in form asks for the code (`verifyOtp({ email, token, type: 'email' })`).
 - `/auth/callback` stays for links already in inboxes.
 - Failures are logged with Supabase's error code (never the token or email), and `/login?error=…` shows a short message.
+- Links use `{{ .RedirectTo }}`, and the form sends its bare origin, so a preview's email links to that preview (owner, 2026-12-05: test on previews going forward). Hosted Redirect URLs needs `https://readdo-*-chris-unlock-projects.vercel.app`; any other origin falls back to the Site URL. Previews still share the production database; a staging environment with its own Supabase project is separate later work.
 - One template file serves both "magic link" (returning users) and "confirm signup" (first sign-in).
 - Hosted templates are set by pasting into the dashboard (Authentication > Email Templates). Not `supabase config push`: `config.toml` holds local values such as `site_url = http://localhost:3000`.
 
@@ -22,7 +23,9 @@ Sign-in links sometimes fail on iPhones. Likely cause: the Mail app or a link sc
 - [x] Unit tests for the confirm action (only `type=email`, missing/oversized token, error redirect, no token in logs). `tests/auth-confirm.test.ts`.
 - [x] Local stack (Playwright + Mailpit): a scanner-style GET of the link leaves it usable; link + Sign in signs in; the spent link in a fresh browser lands on `/login?error=expired` with the message; incomplete link explains itself; wrong code shows the error; right code signs in; "Change address or send again" keeps the address.
 - [x] tsc, lint, tests (281 passed, 33 skipped), production build.
-- [ ] Owner: paste templates on hosted, check Site URL, test on iPhone.
+- [x] Local production build: emails requested from localhost and 127.0.0.1 each link back to that origin and sign in.
+- [x] Owner pasted the templates on hosted (RedirectTo version).
+- [ ] Preview: add the redirect wildcard, request from the preview on iPhone, sign in by link and by code.
 
 ## Remaining
 

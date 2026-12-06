@@ -23,7 +23,9 @@ export function LoginForm({ initialError = null }: { initialError?: string | nul
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        // Bare origin: the email template adds /auth/confirm. Lets a preview's
+        // email link back to that preview instead of production.
+        emailRedirectTo: window.location.origin,
       },
     })
 
