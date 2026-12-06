@@ -244,6 +244,17 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# Sign-in email: link to /auth/confirm plus the code. Paste the same file into the
+# hosted project's Email Templates; do not `supabase config push` this file.
+[auth.email.template.magic_link]
+subject = "Your Readdo sign-in link and code"
+content_path = "./supabase/templates/magic_link.html"
+
+# First sign-in for a new address sends the signup confirmation instead.
+[auth.email.template.confirmation]
+subject = "Your Readdo sign-in link and code"
+content_path = "./supabase/templates/magic_link.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

@@ -1,4 +1,11 @@
 # Readdo worklog
+## 2026-12-05 · Sign-in email that survives iPhone Mail (branch `login-email-code`)
+**Goal.** Sign-in links sometimes failed on iPhones, likely because the Mail app or a scanner opened the one-time link first ([plan](docs/plans/2026-12-05_login-email-code.md)).
+**Changes Made.** New email template (`supabase/templates/magic_link.html`) with two labelled options: a link, also shown as plain text, and the 6-digit code. The link opens `/auth/confirm`, which only spends the token when Sign in is pressed. The sign-in form takes the code after sending and has "Change address or send again". `/login?error=…` now shows a message. Callback and confirm failures log Supabase's error code only.
+**Testing Done.** 281 tests (new `tests/auth-confirm.test.ts`), lint, production build. Full flow in a browser against the local stack and Mailpit, including a simulated scanner prefetch, link reuse and a wrong code.
+**Next Steps.** Owner pastes the template into the hosted project (Magic link and Confirm signup), checks Site URL and expiry, tests on an iPhone, reviews and merges.
+**Notes.** Do not `supabase config push`: `config.toml` holds local values. Use the scoop `supabase`, not `npx supabase`, which tries to download a second copy and hangs on its prompt.
+---
 ## 2026-12-04 · MVP bugs from owner testing; submission tag moved
 **Goal.** Fix issues the owner found testing production, then flag the result as the submission build.
 **Changes Made.**
