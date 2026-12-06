@@ -1,10 +1,17 @@
 import { LoginForm } from '@/components/LoginForm'
 import { PublicHeader } from '@/components/PublicHeader'
+import { loginErrorMessage } from '@/lib/auth-confirm'
 
 // Title, description and sharing tags come from the root layout: this is the
 // page a first-time visitor lands on.
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
+  const initialError = loginErrorMessage((await searchParams).error)
+
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
       <PublicHeader link={{ href: '/about', label: 'About' }} />
@@ -19,7 +26,7 @@ export default function LoginPage() {
           sources, read what&rsquo;s new, and get on with your day.
         </p>
         <div className="mt-6 max-w-sm">
-          <LoginForm />
+          <LoginForm initialError={initialError} />
         </div>
         <p className="mt-8 border-t border-rule pt-4 text-muted">
           No algorithm. No endless feed. Your interests. Your limits.

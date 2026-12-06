@@ -161,7 +161,7 @@ site_url = "http://localhost:3000"
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
 # Local only: the app's sign-in callback is /auth/callback on whichever local origin is used.
-additional_redirect_urls = ["http://localhost:3000/**", "http://127.0.0.1:3000/**"]
+additional_redirect_urls = ["http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:3000/**", "http://127.0.0.1:3000/**"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -243,6 +243,17 @@ otp_expiry = 3600
 # pass = "env(SENDGRID_API_KEY)"
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
+
+# Sign-in email: link to /auth/confirm plus the code. Paste the same file into the
+# hosted project's Email Templates; do not `supabase config push` this file.
+[auth.email.template.magic_link]
+subject = "Your Readdo sign-in link and code"
+content_path = "./supabase/templates/magic_link.html"
+
+# First sign-in for a new address sends the signup confirmation instead.
+[auth.email.template.confirmation]
+subject = "Your Readdo sign-in link and code"
+content_path = "./supabase/templates/magic_link.html"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]
