@@ -1,6 +1,6 @@
 # Sign-in email: code, raw link, confirm page (branch `login-email-code`)
 
-Status: open
+Status: closed (merged to main 2026-12-05)
 
 ## Goal
 
@@ -25,9 +25,9 @@ Sign-in links sometimes fail on iPhones. Likely cause: the Mail app or a link sc
 - [x] tsc, lint, tests (281 passed, 33 skipped), production build.
 - [x] Local production build: emails requested from localhost and 127.0.0.1 each link back to that origin and sign in.
 - [x] Owner pasted the templates on hosted (RedirectTo version).
-- [ ] Preview: add the redirect wildcard, request from the preview on iPhone, sign in by link and by code.
+- [x] Preview: owner tested link and code sign-in; all good.
 
 ## Remaining
 
-- Owner: paste supabase/templates/magic_link.html into hosted Email Templates for Magic link and Confirm signup, with subject "Your Readdo sign-in link and code". Check Site URL and that the email OTP expiry is 1 hour (the email says so). Then iPhone test, review, merge.
-
+- Check production sign-in on an iPhone after the deploy.
+- Later: staging environment with its own Supabase project, before the next schema change.
